@@ -29,7 +29,11 @@ export default function ActivityPage() {
   const name = (id?: string) => org.employees.find((e) => e.id === id)?.name;
   return (
     <Page>
-      <PageHeader title="Activity log" subtitle="A record of what was built, taught, approved and handed off." />
+      <PageHeader
+        title="Activity log"
+        subtitle="A record of what was built, taught, approved and handed off."
+        action={events.some((e) => e.seeded) ? <SampleTag label="Includes sample data" /> : undefined}
+      />
       {events.length === 0 ? (
         <EmptyState icon={History} text="Nothing has happened yet. Build an AI employee and its activity shows up here." action={{ label: "Hand off a new job", href: "/employee/new" }} />
       ) : (
@@ -55,7 +59,6 @@ export default function ActivityPage() {
                         )}
                       </p>
                     </div>
-                    {e.seeded && <SampleTag className="mt-0.5 hidden sm:inline-block" />}
                     <time className="shrink-0 pt-0.5 text-xs text-faint">{new Date(e.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</time>
                   </li>
                 ))}

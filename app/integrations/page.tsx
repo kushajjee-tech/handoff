@@ -5,8 +5,8 @@ import { Page, PageHeader, SampleTag, useShell } from "@/components/shell/ui";
 type Icon = React.ComponentType<{ className?: string }>;
 const APPS: { name: string; blurb: string; icon: Icon; connected: boolean }[] = [
   { name: "NetSuite", blurb: "Vendor master, purchase orders and bills", icon: Building2, connected: true },
-  { name: "Salesforce", blurb: "Accounts, contracts and order forms", icon: Cloud, connected: false },
-  { name: "Chargebee", blurb: "Subscriptions, invoices and refunds", icon: CreditCard, connected: false },
+  { name: "Salesforce", blurb: "Accounts, contracts and order forms", icon: Cloud, connected: true },
+  { name: "Chargebee", blurb: "Subscriptions, invoices and refunds", icon: CreditCard, connected: true },
   { name: "Zendesk", blurb: "Support tickets and customer replies", icon: LifeBuoy, connected: true },
   { name: "Slack", blurb: "Team threads and quick approvals", icon: MessageSquare, connected: true },
   { name: "Gmail", blurb: "Shared inboxes like ap@ and support@", icon: Mail, connected: true },

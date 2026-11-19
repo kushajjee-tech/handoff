@@ -6,8 +6,9 @@ import { createContext, useContext } from "react";
 export const ShellContext = createContext<{ soon: (text?: string) => void }>({ soon: () => {} });
 export const useShell = () => useContext(ShellContext);
 
-export function Page({ children, wide }: { children?: React.ReactNode; wide?: boolean }) {
-  return <div className={`mx-auto w-full px-6 pt-8 pb-16 ${wide ? "max-w-[1200px]" : "max-w-[1080px]"}`}>{children}</div>;
+/** Every shell page shares one centred width. */
+export function Page({ children }: { children?: React.ReactNode; wide?: boolean }) {
+  return <div className="mx-auto w-full max-w-[1120px] px-6 pt-8 pb-16">{children}</div>;
 }
 
 export function PageHeader({
@@ -31,13 +32,13 @@ export function PageHeader({
 }
 
 /** A tiny grey label on numbers and rows that are seeded, not real. */
-export function SampleTag({ className = "" }: { className?: string }) {
+export function SampleTag({ className = "", label = "Sample data" }: { className?: string; label?: string }) {
   return (
     <span
       title="Seeded for the demo. Real activity replaces it as you use the app."
       className={`inline-block whitespace-nowrap rounded bg-soft px-1.5 py-px text-[0.625rem] font-medium tracking-wide text-faint uppercase ${className}`}
     >
-      Sample data
+      {label}
     </span>
   );
 }

@@ -26,3 +26,9 @@ npm run dev
 
 Everything lives in localStorage (`handoff:org:v1` for employees, runs and activity; `handoff:flow:<id>` per employee).
 Deep links: `?step=playbook|dryrun`, `?case=<id>` (opens that case's drawer), `?tour=1`.
+
+## Seed data
+
+On first load both samples are employees with one stored dry run (`fixtures/seed-runs.json`, built from the replay
+recordings by `node scripts/build-seed.mjs` with the dev server running). The AP clerk is already supervised, with
+simulated history for "earned autonomy". The org key is `handoff:org:v2`; clear `handoff:*` in localStorage to reseed.

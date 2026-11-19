@@ -1,16 +1,14 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import { StatusChip } from "@/components/DryRunView";
+import { ItemChip } from "@/components/shell/ItemChip";
 import { Page, PageHeader, SampleTag, card } from "@/components/shell/ui";
 import { ActivityIcon } from "@/components/shell/ActivityIcon";
 import { ME, ago, inboxItems } from "@/lib/org";
 import { useOrg } from "@/lib/useOrg";
 
-/* Seeded baselines for the numbers a prototype can't have yet. Real runs add to them. */
-const BASE_CASES = 126;
-const BASE_DAYS = [14, 19, 17, 22, 25, 21, 18];
-const ACCURACY = 94;
+const ACCURACY = 94; // the one number a prototype cannot derive
+const DAY = 86_400_000;
 
 function greeting() {
   const h = new Date().getHours();
@@ -19,33 +17,40 @@ function greeting() {
 
 export default function Overview() {
   const snap = useOrg();
-  if (!snap) return <Page wide />;
+  if (!snap) return <Page />;
   const { org, flows } = snap;
-  const realRuns = org.runs.filter((r) => !r.seeded && org.employees.some((e) => e.id === r.employeeId));
-  const realDone = realRuns.reduce((n, r) => n + r.done, 0);
-  const handled = BASE_CASES + realDone;
-  const hours = Math.round(handled * 0.22);
+  // Every number below comes from the same runs the Runs page lists.
+  const now = Date.now();
+  const runs = org.runs.filter((r) => org.employees.some((e) => e.id === r.employeeId));
+  const week = runs.filter((r) => now - r.at < 7 * DAY);
+  const handled = week.reduce((n, r) => n + r.done, 0);
+  const hours = Math.round((handled * 13) / 60);
   const attention = inboxItems(org, flows);
   const needsN = attention.filter((i) => i.status === "needs_you").length;
-  const draftN = attention.length - needsN;
-  const mixed = realRuns.length > 0;
-  const days = BASE_DAYS.map((v, i) => (i === BASE_DAYS.length - 1 ? v + realDone : v));
+  const draftN = attention.filter((i) => i.status === "draft").length;
+  const suggN = attention.length - needsN - draftN;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const start = new Date(now - (6 - i) * DAY).setHours(0, 0, 0, 0);
+    return runs.filter((r) => r.at >= start && r.at < start + DAY).reduce((n, r) => n + r.done, 0);
+  });
   const events = org.events.slice(0, 6);
+  const hasSample = runs.some((r) => r.seeded) || org.events.some((e) => e.seeded);
 
-  const tiles: { label: string; value: string; sub?: string; sample: boolean; hint?: string }[] = [
-    { label: "Cases handled this week", value: String(handled), sub: mixed ? `${realDone} from your runs` : undefined, sample: true },
-    { label: "Hours saved", value: `${hours} h`, sub: "≈ 13 min per case", sample: true },
+  const tiles: { label: string; value: string; sub?: string }[] = [
+    { label: "Cases handled this week", value: String(handled), sub: `${week.length} dry ${week.length === 1 ? "run" : "runs"}` },
+    { label: "Hours saved", value: `${hours} h`, sub: "≈ 13 min per case" },
     {
       label: "Needs you",
-      value: String(attention.length),
-      sub: attention.length ? `${needsN} need you · ${draftN} ${draftN === 1 ? "draft" : "drafts"}` : "All clear",
-      sample: false,
+      value: String(needsN + draftN),
+      sub: attention.length
+        ? [`${needsN} need you`, `${draftN} ${draftN === 1 ? "draft" : "drafts"}`, suggN ? `${suggN} suggestion${suggN === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")
+        : "All clear",
     },
-    { label: "Accuracy in supervised runs", value: `${ACCURACY}%`, sub: "No edits needed", sample: true },
+    { label: "Accuracy in supervised runs", value: `${ACCURACY}%`, sub: "No edits needed" },
   ];
 
   return (
-    <Page wide>
+    <Page>
       <PageHeader
         title={`${greeting()}, ${ME.name.split(" ")[0]}`}
         subtitle={`Here’s how your AI employees are doing at ${ME.workspace}`}
@@ -59,27 +64,23 @@ export default function Overview() {
         }
       />
 
+      <div className="mb-2 flex items-center justify-between text-sm text-muted">
+        <span>Last 7 days</span>
+        {hasSample && <SampleTag label="Includes sample data" />}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((t) => (
-          <div key={t.label} className={`${card} p-5`}>
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-sm text-muted">{t.label}</span>
-            </div>
+          <div key={t.label} className={`${card} min-w-0 p-5`}>
+            <span className="text-sm text-muted">{t.label}</span>
             <div className="mt-2 text-[2rem] leading-none font-semibold tracking-tight">{t.value}</div>
-            <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
-              {t.sub && <span>{t.sub}</span>}
-              {t.sample && <SampleTag />}
-            </div>
+            <div className="mt-2 min-h-5 text-xs text-faint">{t.sub}</div>
           </div>
         ))}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section className={`${card} min-w-0 p-5`}>
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Cases handled, last 7 days</h2>
-            <SampleTag />
-          </div>
+          <h2 className="font-semibold">Cases handled per day</h2>
           <LineChart values={days} />
         </section>
 
@@ -104,10 +105,7 @@ export default function Overview() {
             <ul className="mt-3 -mx-2 divide-y divide-line">
               {attention.slice(0, 5).map((i) => (
                 <li key={`${i.employeeId}-${i.caseId}`}>
-                  <Link
-                    href={`/employee/${i.employeeId}?case=${encodeURIComponent(i.caseId)}`}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-soft"
-                  >
+                  <Link href={i.href} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-soft">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">
                         {i.caseTitle} <span className="font-normal text-muted">· {i.caseSubtitle}</span>
@@ -116,7 +114,7 @@ export default function Overview() {
                         {i.employeeName} · {ago(i.at)}
                       </span>
                     </span>
-                    <StatusChip status={i.status} />
+                    <ItemChip status={i.status} />
                   </Link>
                 </li>
               ))}
@@ -137,7 +135,6 @@ export default function Overview() {
             <li key={e.id} className="flex items-center gap-3 py-2.5">
               <ActivityIcon kind={e.kind} />
               <span className="min-w-0 flex-1 truncate text-sm">{e.text}</span>
-              {e.seeded && <SampleTag className="hidden sm:inline-block" />}
               <span className="shrink-0 text-xs text-faint">{ago(e.at)}</span>
             </li>
           ))}

@@ -1,10 +1,13 @@
 import type { Case, Playbook, RunResult } from "@/lib/types";
 import { withOwnerDefault } from "@/lib/patch";
 import { applyTrust } from "@/lib/trustApply";
-import { readiness } from "@/lib/readiness";
+import { openLabel, questionCounts, readiness } from "@/lib/readiness";
+import type { Autonomy } from "@/lib/autonomy";
+import { suggestionsFor, type Suggestion } from "@/lib/autonomy";
 import { REFUND_BRIEFING, SAMPLE_BRIEFING, type SampleId } from "@/lib/sample";
 import vendorPlaybook from "@/fixtures/vendor-playbook.json";
 import refundPlaybook from "@/fixtures/refund-playbook.json";
+import seedRuns from "@/fixtures/seed-runs.json";
 import vendorCases from "@/fixtures/vendor-cases.json";
 import refundCases from "@/fixtures/refund-cases.json";
 
@@ -51,6 +54,11 @@ export interface Employee {
   replay: boolean;
   /** Set when the user finished step ④ (a simulation: nothing goes live). */
   handedOffAt?: number;
+  /** Earned autonomy: track record per trust item id (simulated history for the seeded employee). */
+  autonomy?: Autonomy;
+  /** What "Start over" returns to. */
+  startHandedOffAt?: number;
+  startAutonomy?: Autonomy;
   seeded?: boolean;
 }
 
@@ -71,7 +79,7 @@ export interface RunRecord {
 export interface ActivityEvent {
   id: string;
   at: number;
-  kind: "built" | "answered" | "taught" | "kept" | "approved" | "run" | "handoff" | "connected" | "created";
+  kind: "built" | "answered" | "taught" | "kept" | "approved" | "run" | "handoff" | "connected" | "created" | "trust";
   text: string;
   actor: string;
   employeeId?: string;
@@ -85,7 +93,7 @@ export interface Org {
   events: ActivityEvent[];
 }
 
-const ORG_KEY = "handoff:org:v1";
+const ORG_KEY = "handoff:org:v2";
 const flowKey = (id: string) => `handoff:flow:${id}`;
 export const ORG_EVENT = "handoff:org";
 export const ME = { name: "Kushaj Agarwal", initials: "KA", role: "Ops lead", workspace: "Northwind Inc." };
@@ -96,9 +104,20 @@ const DAY = 24 * HOUR;
 
 /* ---------- Seed: the two samples as employees, in their starting state ---------- */
 
-function seed(): Org {
+function seed(): { org: Org; flows: Record<string, FlowState> } {
   const now = Date.now();
-  const vendor = withOwnerDefault(vendorPlaybook as unknown as Playbook);
+  // The AP clerk is already supervised: its first actions all come to a person as drafts.
+  const vendorBase = withOwnerDefault(vendorPlaybook as unknown as Playbook);
+  const vendor: Playbook = {
+    ...vendorBase,
+    trust: vendorBase.trust.map((t) => (t.id === "t3" || t.id === "t5" ? { ...t, level: "draft" as const } : t)),
+  };
+  const apAutonomy: Autonomy = {
+    t5: { streak: 20, edits: 0, phrase: "scheduled 20 payments", simulated: true },
+    t3: { streak: 12, edits: 0, simulated: true },
+    t9: { streak: 7, edits: 1, lastMistake: "Returned INV-3305 citing the wrong reason; you edited the draft last week.", simulated: true },
+  };
+  const apHandedOff = now - 2 * DAY;
   const refund = withOwnerDefault(refundPlaybook as unknown as Playbook);
   const employees: Employee[] = [
     {
@@ -112,6 +131,10 @@ function seed(): Org {
       updatedAt: now - 6 * DAY,
       startPlaybook: vendor,
       replay: true,
+      handedOffAt: apHandedOff,
+      startHandedOffAt: apHandedOff,
+      autonomy: apAutonomy,
+      startAutonomy: apAutonomy,
       seeded: true,
     },
     {
@@ -120,7 +143,7 @@ function seed(): Org {
       job: "Refund requests",
       sample: "refund",
       briefing: REFUND_BRIEFING,
-      author: "Meera Shah",
+      author: "Kushaj Agarwal",
       createdAt: now - 3 * DAY,
       updatedAt: now - 3 * DAY,
       startPlaybook: refund,
@@ -128,7 +151,7 @@ function seed(): Org {
       seeded: true,
     },
   ];
-  const run = (n: string, emp: string, ago: number, c: [number, number, number, number], learned: number): RunRecord => ({
+  const older = (n: string, emp: string, ago: number, c: [number, number, number, number], learned: number): RunRecord => ({
     id: `seed-run-${n}`,
     employeeId: emp,
     at: now - ago,
@@ -140,12 +163,22 @@ function seed(): Org {
     learned,
     seeded: true,
   });
+  // Each sample's latest dry run is stored, so it opens; older rows are summaries only.
+  const latestAt: Record<string, number> = { "emp-vendor": now - 2 * DAY - 2 * HOUR, "emp-refund": now - 2 * HOUR };
+  const flows: Record<string, FlowState> = {};
+  const latest: RunRecord[] = employees.map((e) => {
+    const f = seedFlow(e);
+    f.runId = `seed-run-latest-${e.id}`;
+    flows[e.id] = f;
+    const c = counts(f);
+    return { id: f.runId, employeeId: e.id, at: latestAt[e.id], total: f.shown.length, done: c.done, waiting: c.waiting, draft: c.draft, needs: c.needs, learned: 0 };
+  });
   const runs: RunRecord[] = [
-    run("1", "emp-vendor", 5 * DAY + 3 * HOUR, [3, 2, 0, 3], 0),
-    run("2", "emp-vendor", 4 * DAY + 2 * HOUR, [4, 2, 0, 2], 2),
-    run("3", "emp-vendor", 2 * DAY + 5 * HOUR, [5, 2, 0, 1], 3),
-    run("4", "emp-refund", 2 * DAY + 20 * HOUR, [2, 2, 0, 4], 0),
-    run("5", "emp-refund", 1 * DAY + 4 * HOUR, [3, 2, 1, 2], 1),
+    ...latest,
+    older("1", "emp-vendor", 5 * DAY + 3 * HOUR, [3, 2, 0, 3], 0),
+    older("2", "emp-vendor", 4 * DAY + 2 * HOUR, [4, 2, 0, 2], 2),
+    older("3", "emp-vendor", 3 * DAY + 5 * HOUR, [5, 2, 0, 1], 3),
+    older("4", "emp-refund", 2 * DAY + 20 * HOUR, [2, 2, 0, 4], 0),
   ];
   const ev = (n: string, kind: ActivityEvent["kind"], ago: number, actor: string, text: string, employeeId?: string): ActivityEvent => ({
     id: `seed-ev-${n}`,
@@ -158,16 +191,35 @@ function seed(): Org {
   });
   const events: ActivityEvent[] = [
     ev("1", "created", 7 * DAY, "Kushaj Agarwal", "Workspace Northwind Inc. created"),
-    ev("2", "connected", 6 * DAY + 20 * HOUR, "Kushaj Agarwal", "Connected Zendesk"),
+    ev("2", "connected", 6 * DAY + 22 * HOUR, "Kushaj Agarwal", "Connected NetSuite and Gmail"),
     ev("3", "built", 6 * DAY, "Ritu Sharma", "Playbook built for AP clerk from pasted notes", "emp-vendor"),
     ev("4", "run", 5 * DAY + 3 * HOUR, "Handoff", "Dry run on 8 cases · AP clerk", "emp-vendor"),
     ev("5", "taught", 4 * DAY + 2 * HOUR, "Ritu Sharma", "Rule taught: EUR invoice on a USD PO → convert at the invoice-date rate", "emp-vendor"),
-    ev("6", "built", 3 * DAY, "Meera Shah", "Playbook built for Refund desk from pasted notes", "emp-refund"),
-    ev("7", "connected", 2 * DAY + 22 * HOUR, "Kushaj Agarwal", "Connected Slack"),
-    ev("8", "approved", 2 * DAY + 5 * HOUR, "Ritu Sharma", "Draft approved · INV-3312 payment scheduled (sample run)", "emp-vendor"),
-    ev("9", "run", 1 * DAY + 4 * HOUR, "Handoff", "Dry run on 8 cases · Refund desk", "emp-refund"),
+    ev("6", "connected", 3 * DAY + 20 * HOUR, "Kushaj Agarwal", "Connected Zendesk, Slack, Chargebee and Salesforce"),
+    ev("7", "built", 3 * DAY, "Kushaj Agarwal", "Playbook built for Refund desk from pasted notes", "emp-refund"),
+    ev("8", "run", 2 * DAY + 2 * HOUR, "Handoff", "Dry run on 8 cases · AP clerk", "emp-vendor"),
+    ev("9", "handoff", 2 * DAY, "Ritu Sharma", "AP clerk handed off for a supervised start (simulated)", "emp-vendor"),
+    ev("10", "run", 2 * HOUR, "Handoff", "Dry run on 8 cases · Refund desk", "emp-refund"),
   ];
-  return { v: 1, employees, runs, events };
+  return { org: { v: 1, employees, runs, events }, flows };
+}
+
+/** A sample employee's stored first dry run: no answers applied, results from the replay recordings. */
+export function seedFlow(e: Employee): FlowState {
+  const sample = e.sample!;
+  const results = (seedRuns as unknown as Record<string, Record<string, RunResult>>)[sample] ?? {};
+  return {
+    phase: "dryrun",
+    reached: e.startHandedOffAt ? 4 : 3,
+    text: e.briefing,
+    playbook: e.startPlaybook,
+    sample,
+    replay: true,
+    results,
+    shown: SAMPLE_CASES[sample].map((c) => c.id),
+    ownCases: [],
+    runId: null,
+  };
 }
 
 /* ---------- Read / write ---------- */
@@ -180,7 +232,8 @@ export function readOrg(): Org {
       if (o?.v === 1 && Array.isArray(o.employees)) return o;
     }
   } catch {}
-  const fresh = seed();
+  const { org: fresh, flows } = seed();
+  fresh.employees.forEach((e) => writeFlow(e.id, flows[e.id]));
   writeOrg(fresh, false);
   return fresh;
 }
@@ -200,7 +253,10 @@ export function mutateOrg(fn: (o: Org) => Org) {
   writeOrg(fn(readOrg()));
 }
 
-export const initialFlow = (e: Employee): FlowState => ({
+export const initialFlow = (e: Employee): FlowState =>
+  e.seeded && e.sample ? { ...seedFlow(e), runId: `seed-run-latest-${e.id}` } : startFlow(e);
+
+const startFlow = (e: Employee): FlowState => ({
   phase: e.startPlaybook ? "playbook" : "explain",
   reached: e.startPlaybook ? 2 : 1,
   text: e.briefing,
@@ -247,7 +303,7 @@ export function touchEmployee(id: string, patch: Partial<Employee> = {}) {
 export function upsertRun(r: RunRecord) {
   mutateOrg((o) => {
     const has = o.runs.some((x) => x.id === r.id);
-    return { ...o, runs: has ? o.runs.map((x) => (x.id === r.id ? { ...x, ...r } : x)) : [r, ...o.runs] };
+    return { ...o, runs: has ? o.runs.map((x) => (x.id === r.id ? { ...x, ...r, at: x.at } : x)) : [r, ...o.runs] };
   });
 }
 
@@ -287,6 +343,8 @@ export function viewResults(f: FlowState): Record<string, RunResult> {
 export interface EmployeeSummary {
   rules: number;
   conflicts: number;
+  /** "5 open questions · 1 conflict" */
+  open: string;
   casesRun: number;
   score: number;
   label: string;
@@ -298,7 +356,7 @@ export interface EmployeeSummary {
 export function summarize(e: Employee, f: FlowState): EmployeeSummary {
   const pb = f.playbook;
   const r = pb ? readiness(pb) : { score: 0, label: "Not ready" };
-  const conflicts = pb ? pb.questions.filter((q) => q.kind === "conflict" && !q.answered).length : 0;
+  const conflicts = pb ? questionCounts(pb).conflicts : 0;
   const handedOff = !!e.handedOffAt;
   const status = handedOff
     ? { text: "Supervised", tone: "green" as const }
@@ -306,10 +364,11 @@ export function summarize(e: Employee, f: FlowState): EmployeeSummary {
       ? { text: "Not ready", tone: "red" as const }
       : r.label === "Ready to hand off"
         ? { text: "Ready to hand off", tone: "green" as const }
-        : { text: "Supervised run", tone: "amber" as const };
+        : { text: "Supervised", tone: "amber" as const };
   return {
     rules: pb?.rules.length ?? 0,
     conflicts,
+    open: pb ? openLabel(pb) : "",
     casesRun: f.shown.length,
     score: r.score,
     label: r.label,
@@ -324,9 +383,11 @@ export interface InboxItem {
   caseId: string;
   caseTitle: string;
   caseSubtitle: string;
-  status: "needs_you" | "draft";
+  status: "needs_you" | "draft" | "suggestion";
   reason: string;
   at: number;
+  /** Where clicking the item goes. */
+  href: string;
 }
 
 /** Every Needs you and Draft for you case across employees, from their real dry runs. */
@@ -348,6 +409,7 @@ export function inboxItems(org: Org, flows: Record<string, FlowState>): InboxIte
         caseTitle: c.title,
         caseSubtitle: c.subtitle,
         status: r.status,
+        href: `/employee/${e.id}?case=${encodeURIComponent(c.id)}`,
         reason:
           r.status === "draft"
             ? (r.draft?.action ?? r.summary)
@@ -356,8 +418,12 @@ export function inboxItems(org: Org, flows: Record<string, FlowState>): InboxIte
       });
     }
   }
-  // Needs you first, then drafts; newest first inside each.
-  return items.sort((a, b) => (a.status === b.status ? b.at - a.at : a.status === "needs_you" ? -1 : 1));
+  // Earned-autonomy suggestions: an action has 20 correct in a row and could move up a level.
+  for (const e of org.employees) {
+    for (const g of suggestionsFor(e, flows[e.id]?.playbook ?? null)) items.push(suggestionItem(e, g));
+  }
+  const rank = { needs_you: 0, draft: 1, suggestion: 2 } as const;
+  return items.sort((a, b) => (a.status === b.status ? b.at - a.at : rank[a.status] - rank[b.status]));
 }
 
 export function counts(f: FlowState) {
@@ -391,4 +457,18 @@ export function dateLabel(ts: number): string {
 }
 export function dateTimeLabel(ts: number): string {
   return `${dateLabel(ts)}, ${new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
+function suggestionItem(e: Employee, g: Suggestion): InboxItem {
+  return {
+    employeeId: e.id,
+    employeeName: e.name,
+    caseId: g.trustId,
+    caseTitle: g.action,
+    caseSubtitle: `${g.from === "ask" ? "Ask first" : "Draft"} → ${g.to === "do" ? "Do" : "Draft"}`,
+    status: "suggestion",
+    reason: g.text,
+    at: e.handedOffAt ?? e.updatedAt,
+    href: `/employee/${e.id}?tab=trust`,
+  };
 }

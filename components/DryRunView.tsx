@@ -182,7 +182,7 @@ export function DryRunView({
         )}
       </AnimatePresence>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cases.map((c) => {
           const r = shown.includes(c.id) ? results[c.id] : undefined;
           const isFailed = failed.includes(c.id);
@@ -250,7 +250,7 @@ function Preparing({ state, onRetry }: { state: "writing" | "error" | "resting";
         )}
       </p>
       {state === "writing" && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="relative min-h-[176px] overflow-hidden rounded-xl border border-dashed border-line">
               <div className="shimmer absolute inset-0" />
@@ -292,7 +292,7 @@ function ResultCard({
       animate={{ opacity: 1, rotateX: 0, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
       style={{ transformPerspective: 800 }}
-      className={`relative flex min-h-[176px] flex-col overflow-hidden rounded-xl border bg-white p-4 ${
+      className={`relative flex min-h-[176px] min-w-0 flex-col overflow-hidden rounded-xl border bg-white p-4 ${
         r.guardNote ? "border-line" : STATUS[r.status].border
       }`}
     >

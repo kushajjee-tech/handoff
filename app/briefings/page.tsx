@@ -12,7 +12,11 @@ export default function BriefingsPage() {
   const list = snap.org.employees.filter((e) => e.briefing.trim()).sort((a, b) => b.createdAt - a.createdAt);
   return (
     <Page>
-      <PageHeader title="Briefings" subtitle="The notes behind every AI employee. Open one to see the playbook it became." />
+      <PageHeader
+        title="Briefings"
+        subtitle="The notes behind every AI employee. Open one to see the playbook it became."
+        action={list.some((e) => e.seeded) ? <SampleTag label="Includes sample data" /> : undefined}
+      />
       {list.length === 0 ? (
         <EmptyState icon={FileText} text="No briefings yet. Paste notes about a job and they’ll be kept here." action={{ label: "Hand off a new job", href: "/employee/new" }} />
       ) : (
@@ -27,7 +31,6 @@ export default function BriefingsPage() {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold">{e.job}</span>
                     <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-muted">{e.name}</span>
-                    {e.seeded && <SampleTag />}
                   </div>
                   <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{e.briefing.replace(/\s+/g, " ").trim()}</p>
                   <div className="mt-2 text-xs text-faint">

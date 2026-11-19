@@ -110,3 +110,16 @@ function shorten(text: string) {
   const words = text.replace(/[.]$/, "").split(/\s+/);
   return words.length <= 5 ? words.join(" ").toLowerCase() : `${words.slice(0, 5).join(" ").toLowerCase()}…`;
 }
+
+/** One source for "how many questions / conflicts are open": cards, notifications, the gate and the panel all read this. */
+export function questionCounts(pb: Playbook) {
+  const open = pb.questions.filter((q) => !q.answered);
+  return { open: open.length, conflicts: open.filter((q) => q.kind === "conflict").length };
+}
+
+/** "5 open questions · 1 conflict" */
+export function openLabel(pb: Playbook): string {
+  const { open, conflicts } = questionCounts(pb);
+  if (open === 0) return "No open questions";
+  return `${open} open ${open === 1 ? "question" : "questions"}${conflicts ? ` · ${conflicts} ${conflicts === 1 ? "conflict" : "conflicts"}` : ""}`;
+}

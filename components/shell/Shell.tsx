@@ -28,8 +28,10 @@ import {
 } from "lucide-react";
 import { Toast, type ToastMsg } from "@/components/Toast";
 import { ShellContext } from "@/components/shell/ui";
-import { ME, inboxItems } from "@/lib/org";
-import { useOrg } from "@/lib/useOrg";
+import { ME, ago, inboxItems } from "@/lib/org";
+import { LEVEL_LABEL, suggestionsFor } from "@/lib/autonomy";
+import { openLabel, questionCounts } from "@/lib/readiness";
+import { useOrg, type OrgSnapshot } from "@/lib/useOrg";
 
 type Icon = React.ComponentType<{ className?: string }>;
 const NAV: { href: string; label: string; icon: Icon; match: (p: string) => boolean }[] = [
@@ -57,11 +59,54 @@ const PAGE_TITLE: Record<string, string> = {
   "/profile": "Profile",
 };
 
-const NOTIFICATIONS = [
-  { id: "n1", title: "Refund desk has 2 conflicts waiting for your call", sub: "Meera and Rohan disagree on refunds at churn risk.", ago: "2 h ago", href: "/employees" },
-  { id: "n2", title: "AP clerk finished a supervised run", sub: "5 done, 2 waiting, 1 needs you.", ago: "5 h ago", href: "/runs" },
-  { id: "n3", title: "Vikram pulled the Snowflake usage report", sub: "Case ZD-5085 can continue.", ago: "Yesterday", href: "/inbox" },
-];
+interface Notice {
+  id: string;
+  title: string;
+  sub: string;
+  at: number;
+  href: string;
+}
+
+/** Notifications come from the same data as the cards, Runs and Inbox, so the numbers always agree. */
+function buildNotifications(snap: OrgSnapshot | null): Notice[] {
+  if (!snap) return [];
+  const out: Notice[] = [];
+  for (const e of snap.org.employees) {
+    const f = snap.flows[e.id];
+    const pb = f?.playbook;
+    if (!pb) continue;
+    const { conflicts } = questionCounts(pb);
+    if (conflicts > 0) {
+      out.push({
+        id: `conflict:${e.id}:${conflicts}`,
+        title: `${e.name} has ${conflicts} ${conflicts === 1 ? "conflict" : "conflicts"} waiting for your call`,
+        sub: openLabel(pb),
+        at: e.updatedAt,
+        href: `/employee/${e.id}?step=playbook`,
+      });
+    }
+    const run = snap.org.runs.filter((r) => r.employeeId === e.id && !r.seeded).sort((a, b) => b.at - a.at)[0];
+    if (run) {
+      out.push({
+        id: `run:${run.id}`,
+        title: `${e.name} finished a dry run`,
+        sub: `${run.done} done · ${run.waiting} waiting · ${run.draft} draft · ${run.needs} needs you`,
+        at: run.at,
+        href: `/employee/${e.id}?step=dryrun`,
+      });
+    }
+    for (const g of suggestionsFor(e, pb)) {
+      out.push({
+        id: `sugg:${e.id}:${g.trustId}`,
+        title: `${e.name} suggests moving “${g.action}” to ${LEVEL_LABEL[g.to]}`,
+        sub: "20 correct in a row with no edits",
+        at: e.handedOffAt ?? e.updatedAt,
+        href: `/employee/${e.id}?tab=trust`,
+      });
+    }
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, 3);
+}
 
 const SIDEBAR_KEY = "handoff:sidebar";
 const NOTIF_KEY = "handoff:notif-read";
@@ -128,9 +173,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const ctx = useMemo(() => ({ soon }), [soon]);
 
   const inbox = snap ? inboxItems(snap.org, snap.flows).length : 0;
-  const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
+  const notices = buildNotifications(snap);
+  const unread = notices.filter((n) => !read.includes(n.id)).length;
   const markAllRead = () => {
-    const ids = NOTIFICATIONS.map((n) => n.id);
+    const ids = [...new Set([...read, ...notices.map((n) => n.id)])];
     setRead(ids);
     try {
       localStorage.setItem(NOTIF_KEY, JSON.stringify(ids));
@@ -143,15 +189,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     else router.push("/employee/new?tour=1");
   };
 
-  // Breadcrumb: "AI employees / Refund desk".
-  const crumbs: { label: string; href?: string }[] = (() => {
-    if (pathname.startsWith("/employee/")) {
-      const id = decodeURIComponent(pathname.split("/")[2] ?? "");
-      const name = id === "new" ? "New employee" : (snap?.org.employees.find((e) => e.id === id)?.name ?? "…");
-      return [{ label: "AI employees", href: "/employees" }, { label: name }];
-    }
-    return [{ label: PAGE_TITLE[pathname] ?? "Handoff" }];
-  })();
+  // Breadcrumb: the employee page shows its own name as the title, so the trail stops at "AI employees".
+  const crumbs: { label: string; href?: string }[] = pathname.startsWith("/employee/")
+    ? [{ label: "AI employees", href: "/employees" }]
+    : [{ label: PAGE_TITLE[pathname] ?? "Handoff" }];
 
   const sidebar = (inDrawer: boolean) => (
     <SidebarBody
@@ -249,7 +290,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Search className="h-4.5 w-4.5" />
               </button>
-              <Notifications read={read} unread={unread} onRead={markAllRead} onOpen={(h) => router.push(h)} />
+              <Notifications notices={notices} read={read} unread={unread} onRead={markAllRead} onOpen={(h) => router.push(h)} />
             </div>
           </header>
 
@@ -258,6 +299,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       {palette && <Palette onClose={() => setPalette(false)} />}
+      <TourInvite pathname={pathname} onStart={() => router.push("/employee/new?tour=1")} />
       <Toast msg={toast} onDone={hideToast} />
     </ShellContext.Provider>
   );
@@ -457,11 +499,13 @@ function ProfileMenu({ compact, onSoon, onNavigate }: { compact: boolean; onSoon
 /* ---------- Top bar pieces ---------- */
 
 function Notifications({
+  notices,
   read,
   unread,
   onRead,
   onOpen,
 }: {
+  notices: Notice[];
   read: string[];
   unread: number;
   onRead: () => void;
@@ -496,7 +540,8 @@ function Notifications({
             </button>
           </div>
           <ul>
-            {NOTIFICATIONS.map((n) => (
+            {notices.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">You’re all caught up.</li>}
+            {notices.map((n) => (
               <li key={n.id} className="border-b border-line last:border-0">
                 <button
                   type="button"
@@ -510,7 +555,7 @@ function Notifications({
                   <span className="min-w-0">
                     <span className="block text-sm leading-snug font-medium">{n.title}</span>
                     <span className="block text-xs leading-snug text-muted">{n.sub}</span>
-                    <span className="mt-0.5 block text-xs text-faint">{n.ago}</span>
+                    <span className="mt-0.5 block text-xs text-faint">{ago(n.at)}</span>
                   </span>
                 </button>
               </li>
@@ -545,6 +590,48 @@ function Palette({ onClose }: { onClose: () => void }) {
           <p className="font-medium">Search coming soon</p>
           <p className="mt-1 text-sm text-muted">Soon you’ll jump to any employee, case or rule from here.</p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** A new visitor, wherever they land, is offered the tour from step 1 (it starts on the "new job" screen). */
+function TourInvite({ pathname, onStart }: { pathname: string; onStart: () => void }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    let unseen = false;
+    try {
+      unseen = !localStorage.getItem("handoff:tour-seen");
+    } catch {}
+    if (!unseen || pathname === "/employee/new") return setShow(false);
+    const t = setTimeout(() => setShow(true), 1200);
+    return () => clearTimeout(t);
+  }, [pathname]);
+  if (!show) return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem("handoff:tour-seen", JSON.stringify(["landing", "playbook", "dryrun"]));
+    } catch {}
+    setShow(false);
+  };
+  return (
+    <div role="dialog" aria-label="Product tour" className="fixed right-4 bottom-4 z-[65] w-[320px] max-w-[calc(100vw-32px)] rounded-xl border border-line bg-white p-4 shadow-xl">
+      <div className="font-semibold">New here?</div>
+      <p className="mt-1 text-sm text-muted">Take the 30-second tour: explain a job, fill the gaps, run it on real-looking cases.</p>
+      <div className="mt-3 flex items-center justify-between">
+        <button type="button" onClick={dismiss} className="text-sm text-muted hover:text-ink">
+          Not now
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setShow(false);
+            onStart();
+          }}
+          className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-dark"
+        >
+          Start the tour
+        </button>
       </div>
     </div>
   );

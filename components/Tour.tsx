@@ -54,7 +54,10 @@ export function Tour({
   // First time on a screen: start its steps (after it has rendered and settled).
   useEffect(() => {
     if (!stage || active) return;
-    if (readSeen().includes(stage)) return;
+    const seen = readSeen();
+    if (seen.includes(stage)) return;
+    // Later screens only continue a tour that has begun; a new visitor always starts at step 1 (the invite handles that).
+    if (stage !== "landing" && !seen.includes("landing")) return;
     const t = setTimeout(() => start(stage), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

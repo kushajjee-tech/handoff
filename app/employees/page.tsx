@@ -35,8 +35,7 @@ export default function EmployeesPage() {
                 )}
               </div>
               <div className="mt-1.5 text-sm text-muted">
-                {s.rules} rules
-                {s.conflicts > 0 && ` · ${s.conflicts} ${s.conflicts === 1 ? "conflict" : "conflicts"}`}
+                {s.rules} rules · {s.open.toLowerCase()}
                 {s.casesRun > 0 && ` · ${s.casesRun} cases run`}
               </div>
               <div className="mt-auto pt-3 text-sm text-faint">Last run: {last ? ago(last.at) : "—"}</div>
