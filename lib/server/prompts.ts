@@ -10,6 +10,7 @@ export const BUILD_PATH_SYSTEM = `${BUILD_INTRO} Write the first part of the pla
 
 ${SOURCES}
 
+- describesJob: true only if the text describes how some work task is actually done (something arrives, someone takes steps, there are rules or limits). false for random words, opinions, a story, an essay or reflections with no process in it. When false, keep everything else minimal: job.name "", path [], no systems, no deadlines.
 - job: name ≤ 4 words ("Refund requests"). owner: the person whose notes these are, or their team (≤ 4 words) — specialists such as legal or a data team are never the owner. trigger ≤ 10 words. volume: a rough guess like "~ daily" if not stated. inferredFields: which of owner/trigger/volume you guessed.
 - goal: text = the outcome in one line; doneWhen = what "done" looks like for one piece of work.
 - voices: the other people whose instructions are quoted in the notes, with role and when they said it if given (e.g. "3 weeks ago"; else ""). Not the note-writer, not people who are only mentioned.

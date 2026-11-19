@@ -1,14 +1,21 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, Sparkles } from "lucide-react";
 import { Button } from "./ui";
 import { SAMPLES, type SampleId } from "@/lib/sample";
 
 export interface Notice {
   text: string;
   action?: { label: string; run: () => void };
+  /** "warn": the input needs changing (amber), not just a status. */
+  tone?: "warn";
 }
+
+/** Enough to say what the job is: who sends the work, a step or two, what can go wrong. */
+export const MIN_WORDS = 8;
+export const wordCount = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+const SHORT_HINT = "Add a bit more: who sends the work, the steps, and what can go wrong.";
 
 const BUILD_LINES = [
   "Reading your notes…",
@@ -51,6 +58,19 @@ export function ExplainStep({
   }, [text]);
 
   const empty = text.trim().length === 0;
+  // Too short to build from: the button looks disabled, but stays clickable so a tap or Enter is answered, never ignored.
+  const tooShort = wordCount(text) < MIN_WORDS;
+  const [attempted, setAttempted] = useState(false);
+  const showHint = !building && tooShort && (attempted || !empty);
+  const tryBuild = () => {
+    if (tooShort) {
+      setAttempted(true);
+      ref.current?.focus();
+      return;
+    }
+    setAttempted(false);
+    onBuild();
+  };
 
   return (
     <section className={variant === "home" ? "" : "mx-auto max-w-[760px] px-6 pt-16 pb-24 sm:pt-20"}>
@@ -65,17 +85,25 @@ export function ExplainStep({
 
       <div
         data-tour={variant === "home" ? "start" : undefined}
-        className={`${variant === "home" ? "mt-7" : "mt-8"} rounded-xl border bg-white transition-colors focus-within:border-accent/60 ${
-          building ? "border-line bg-soft" : "border-line"
+        className={`${variant === "home" ? "mt-7" : "mt-8"} rounded-xl border bg-white transition-colors ${
+          building
+            ? "border-line bg-soft"
+            : showHint
+              ? "border-amber-400 focus-within:border-amber-500"
+              : "border-line focus-within:border-accent/60"
         }`}
       >
         <textarea
           ref={ref}
           value={text}
           readOnly={building}
+          aria-describedby={showHint ? "start-hint" : undefined}
           onChange={(e) => onText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !empty) onBuild();
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              tryBuild();
+            }
           }}
           placeholder="Describe the process… the way you'd explain it to a new hire. Messy is fine."
           rows={variant === "home" ? 4 : 5}
@@ -85,12 +113,23 @@ export function ExplainStep({
         />
         <div className="flex items-center justify-end px-3 pb-3">
           {!building && (
-            <Button onClick={onBuild} disabled={empty}>
+            <Button
+              onClick={tryBuild}
+              aria-disabled={tooShort}
+              className={tooShort ? "cursor-not-allowed bg-gray-200! text-gray-400! hover:bg-gray-200!" : ""}
+            >
               Build playbook <ArrowRight className="h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
+
+      {showHint && (
+        <p id="start-hint" role="status" className="mt-2 flex items-start gap-1.5 text-sm text-amber-700">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          {SHORT_HINT}
+        </p>
+      )}
 
       {/* No exit animation here: exits wait on animation frames, which pause in background tabs,
           and the build must finish even if the viewer switches tabs. */}
@@ -99,9 +138,16 @@ export function ExplainStep({
       ) : (
           <motion.div key="below" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {notice && (
-              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink">
-                <Sparkles className="h-4 w-4 shrink-0 text-accent" />
-                {notice.text}
+              <p
+                role={notice.tone === "warn" ? "alert" : undefined}
+                className={`mt-4 flex flex-wrap items-start gap-x-2 gap-y-1 text-[0.9375rem] ${notice.tone === "warn" ? "text-amber-800" : "text-ink"}`}
+              >
+                {notice.tone === "warn" ? (
+                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                ) : (
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                )}
+                <span className="min-w-0 flex-1">{notice.text}</span>
                 {notice.action && (
                   <button
                     type="button"

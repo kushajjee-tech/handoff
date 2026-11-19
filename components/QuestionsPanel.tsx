@@ -75,6 +75,7 @@ export function QuestionsPanel({
   focusId,
   onAnswer,
   onAcceptAll,
+  canAcceptAll = true,
   error,
   onRetry,
   missing,
@@ -93,6 +94,8 @@ export function QuestionsPanel({
   focusId: { id: string; n: number } | null;
   onAnswer: (id: string, text: string) => void;
   onAcceptAll: () => void;
+  /** false for a playbook with no steps: there is nothing to accept suggestions into. */
+  canAcceptAll?: boolean;
 }) {
   // Conflicts first, then gaps, then unsure items.
   const rank = { conflict: 0, gap: 1, unsure: 2 } as const;
@@ -124,7 +127,7 @@ export function QuestionsPanel({
         </div>
       </div>
 
-      {open.length > 1 && (
+      {canAcceptAll && open.length > 1 && (
         <div className="border-b border-line px-4 py-2.5 text-center">
           <button
             type="button"
@@ -161,7 +164,7 @@ export function QuestionsPanel({
         ))}
       </ol>
 
-      {open.length > 1 && (
+      {canAcceptAll && open.length > 1 && (
         <div className="border-t border-line px-4 py-3 text-center">
           <button
             type="button"

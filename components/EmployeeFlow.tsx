@@ -8,7 +8,7 @@ import { TrustTab } from "@/components/TrustTab";
 import { LEVEL_LABEL, SNOOZE_CASES, nextLevel } from "@/lib/autonomy";
 import { EmptyState } from "@/components/shell/ui";
 import { Button } from "@/components/ui";
-import { ExplainStep, type Notice } from "@/components/ExplainStep";
+import { ExplainStep, MIN_WORDS, wordCount, type Notice } from "@/components/ExplainStep";
 import { PlaybookView } from "@/components/PlaybookView";
 import { QuestionsPanel, ReadinessCard } from "@/components/QuestionsPanel";
 import { DryRunView } from "@/components/DryRunView";
@@ -51,7 +51,8 @@ const REVEAL_GAP_MS = 400;
 
 /** The flow of a job that hasn't become an employee yet (nothing built). */
 const DRAFT_ID = "new";
-const THIN_INPUT = "Which job is this, and what's the first thing you do when work arrives?";
+const NO_JOB =
+  "I couldn't find a job in that. Describe how a task gets done, such as what arrives, what you do, and what can go wrong. Or try a sample.";
 const SLOW = "That took longer than expected.";
 const RESTING = "Live mode is resting for today — try the sample.";
 /** Replay plays the recorded build back at its real speed (~9 s). */
@@ -226,27 +227,31 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
   /* ---------- Build ---------- */
 
   const startBuild = async (briefing: string) => {
-    const words = briefing.trim().split(/\s+/).filter(Boolean).length;
-    if (words < 20) {
-      setNotice({ text: THIN_INPUT });
-      return;
-    }
+    if (wordCount(briefing) < MIN_WORDS) return; // the start box explains this itself
     const id = ++run.current;
     const started = Date.now();
     setNotice(null);
     setPending(null);
     setPhase("building");
     try {
-      const res = await postJSON<{ playbook: Playbook; replay: boolean; sample: SampleId | null }>("/api/playbook", {
-        briefing,
-      });
+      const res = await postJSON<{ playbook?: Playbook; replay: boolean; sample: SampleId | null; describesJob?: boolean }>(
+        "/api/playbook",
+        { briefing },
+      );
       if (id !== run.current) return;
+      // No job in the text (the model says so, or there are no steps): create nothing, stay here, keep the text.
+      if (res.describesJob === false || !res.playbook || res.playbook.path.length === 0) {
+        setPhase("explain");
+        setNotice({ text: NO_JOB, tone: "warn" });
+        return;
+      }
+      const built = res.playbook;
       const wait = res.replay ? Math.max(0, REPLAY_BUILD_MS - (Date.now() - started)) : 0;
       later(() => {
         if (id !== run.current) return;
         setSample(res.sample ?? sampleOf(briefing));
         setReplay(res.replay);
-        setPending(res.playbook);
+        setPending(built);
       }, wait);
     } catch (err) {
       if (id !== run.current) return;
@@ -409,7 +414,7 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
   };
 
   const startDryRun = async () => {
-    if (!playbook || busy.size > 0) return; // wait for answers still being applied
+    if (!playbook || playbook.path.length === 0 || busy.size > 0) return; // no steps = nothing to practise; wait for answers still being applied
     const id = ++run.current;
     revealQueue.current = [];
     revealing.current = false;
@@ -968,10 +973,11 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
         <section className="mx-auto max-w-[640px] px-6 pt-16 pb-24 text-center">
           <h2 className="text-2xl font-semibold tracking-tight">No practice run yet</h2>
           <p className="mt-2 text-muted">
-            Practice runs your playbook on {sample ? SAMPLE_CASES[sample].length : 6} realistic cases, including surprises, so you can see what it will and won&apos;t do
-            alone. Nothing touches real systems.
+            {playbook.path.length === 0
+              ? "No steps were found in this playbook, so there is nothing to practise yet."
+              : `Practice runs your playbook on ${sample ? SAMPLE_CASES[sample].length : 6} realistic cases, including surprises, so you can see what it will and won't do alone. Nothing touches real systems.`}
           </p>
-          <Button size="lg" className="mt-6" disabled={busy.size > 0} onClick={startDryRun}>
+          <Button size="lg" className="mt-6" disabled={busy.size > 0 || playbook.path.length === 0} onClick={startDryRun}>
             Run practice on {sample ? SAMPLE_CASES[sample].length : 6} cases <ArrowRight className="h-4 w-4" />
           </Button>
         </section>
@@ -982,6 +988,7 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
         !practiceEmpty &&
         (() => {
           const { score, missing } = readiness(playbook);
+          const noSteps = playbook.path.length === 0;
           const open = playbook.questions.filter((q) => !q.answered);
           return (
             <PlaybookView
@@ -995,11 +1002,13 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
               caseCount={sample ? SAMPLE_CASES[sample].length : 6}
               focusRule={focusRule}
               ctaPrimary={open.length === 0}
-              ctaBusy={busy.size > 0}
+              ctaBusy={busy.size > 0 || noSteps}
               ctaNote={
-                status.label === "Not ready" || score < 70
-                  ? "You can run it now. I'll just ask more questions during the run."
-                  : undefined
+                noSteps
+                  ? "No steps were found in this playbook, so there is nothing to practise yet."
+                  : status.label === "Not ready" || score < 70
+                    ? "You can run it now. I'll just ask more questions during the run."
+                    : undefined
               }
               aside={
                 <div className="space-y-4">
@@ -1014,6 +1023,7 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
                     error={applyError ? SLOW : null}
                     onRetry={() => applyError && applyAnswers(applyError.answers)}
                     onAnswer={(qid, t) => applyAnswers([{ questionId: qid, text: t }])}
+                    canAcceptAll={!noSteps}
                     onAcceptAll={() => applyAnswers(open.map((q) => ({ questionId: q.id, text: q.suggestedAnswer })))}
                   />
                 </div>

@@ -70,7 +70,11 @@ async function parse<T>(
  * Three parallel calls, merged: (1) goal, voices, path and deadlines, (2) rules, hard stops, people and
  * trust, (3) questions. Each is a third of the output (so a third of the wait) and a small schema.
  */
-export async function buildPlaybook(briefing: string): Promise<Playbook> {
+/**
+ * `describesJob` is false when the model says the text holds no job, and also whenever the assembled playbook has no
+ * path steps: nothing can be practised without steps, so that is never treated as an employee.
+ */
+export async function buildPlaybook(briefing: string): Promise<{ playbook: Playbook; describesJob: boolean }> {
   const user = `<briefing>\n${briefing}\n</briefing>`;
   // max_tokens includes thinking, so leave headroom; one retry if an answer comes back cut off.
   const once = <T>(fn: () => Promise<T>) => fn().catch((err) => (err instanceof CapReached ? Promise.reject(err) : fn()));
@@ -79,7 +83,8 @@ export async function buildPlaybook(briefing: string): Promise<Playbook> {
     once(() => parse<BuildRulesOut>(BUILD_RULES_SYSTEM, user, zodOutputFormat(BuildRulesOut), "low", 6000)),
     once(() => parse<QuestionsOut>(BUILD_QUESTIONS_SYSTEM, user, zodOutputFormat(QuestionsOut), "low", 5000)),
   ]);
-  return withOwnerDefault(assemble(a, b, q));
+  const playbook = withOwnerDefault(assemble(a, b, q));
+  return { playbook, describesJob: a.describesJob && playbook.path.length > 0 };
 }
 
 export async function answerPatch(

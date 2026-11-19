@@ -25,6 +25,8 @@ const ReadinessKey = z.enum([
 
 /** Build, call 1 of 3: who/what/when and the typical path. */
 export const BuildPathOut = z.object({
+  /** false when the text doesn't describe how any work task is done (random words, an essay, a story). */
+  describesJob: z.boolean(),
   job: z.object({
     name: z.string(),
     owner: z.string(),
