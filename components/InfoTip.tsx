@@ -92,7 +92,7 @@ export function InfoTip({ text, label = "What does this mean?", className = "" }
             id={id}
             role="tooltip"
             style={{ position: "fixed", left: pos?.left ?? -9999, top: pos?.top ?? 0, width: Math.min(WIDTH, (typeof window === "undefined" ? WIDTH : window.innerWidth) - EDGE * 2) }}
-            className="z-[70] rounded-lg bg-ink px-3 py-2 text-left text-xs leading-snug font-normal tracking-normal whitespace-normal normal-case text-white shadow-lg"
+            className="z-[70] rounded-lg bg-ink px-3 py-2 text-left text-xs leading-snug font-normal tracking-normal whitespace-pre-line normal-case text-white shadow-lg"
           >
             {text}
           </span>,

@@ -315,7 +315,7 @@ function TrustColumns({ pb, onChange, flash }: { pb: Playbook; onChange: Change;
     <div className="mt-4 rounded-xl border border-line">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="flex items-center gap-1.5 font-medium">
-          What I do on my own <InfoTip text={`${INFO.mine} ${INFO.trustLevels}`} label="About What I do on my own" />
+          What I do on my own <InfoTip text={`${INFO.mine}\n${INFO.trustLevels}`} label="About What I do on my own" />
         </h2>
       </div>
       <div className="grid gap-3 p-3 sm:grid-cols-3">

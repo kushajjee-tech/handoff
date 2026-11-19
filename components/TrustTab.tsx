@@ -44,7 +44,7 @@ export function TrustTab({
           <h2 data-tour="trust-header" className="flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
             Trust
             <InfoTip
-              text={`What ${employee.name} does alone, what it drafts, and what it always asks about. ${INFO.autonomy}`}
+              text={`What ${employee.name} does alone, drafts for you, or always asks about.\n${INFO.autonomy}`}
               label="About Trust and earned autonomy"
             />
           </h2>

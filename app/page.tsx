@@ -5,13 +5,13 @@ import { InfoTip } from "@/components/InfoTip";
 import { useOrg } from "@/lib/useOrg";
 
 const STEPS = [
-  { n: 1, title: "Understand", text: "I find the conflicts and gaps in what you said, and ask only about those." },
-  { n: 2, title: "Test", text: "You watch it handle 8 realistic cases, including surprises." },
-  { n: 3, title: "Trust", text: "It earns autonomy one action at a time. Hard stops like fraud and legal never unlock." },
+  { n: 1, title: "Understand", text: "I spot what's missing or contradictory in your notes and ask only about that." },
+  { n: 2, title: "Test", text: "Watch it handle 8 realistic cases, including surprises." },
+  { n: 3, title: "Trust", text: "It earns more freedom one action at a time. Fraud and legal always stay with a person." },
 ];
 
 const WHY =
-  "Until someone can trust an AI with it, the expert stays stuck doing the job. Explain it the way you'd tell a new hire (messy is fine). I'll find what's missing, test it on realistic cases, and hand it off only as far as you trust it.";
+  "Companies want AI to do everyday jobs, but only the expert knows how the job is really done.\nExplain it your way. I'll find what's missing, test it, and hand over only what you trust.";
 
 /** Home: the problem, one obvious action (start box), how it works, then the examples already built. */
 export default function Home() {
