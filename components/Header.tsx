@@ -1,5 +1,6 @@
 "use client";
 import { Check } from "lucide-react";
+import { V2Pill } from "@/components/V2";
 
 export type StepKey = 1 | 2 | 3 | 4;
 const STEPS: { key: StepKey; label: string }[] = [
@@ -21,6 +22,7 @@ export function Header({
   status,
   handedOff,
   systems,
+  onConnect,
 }: {
   /** The employee this flow belongs to (shown once, here). */
   title: string;
@@ -30,6 +32,8 @@ export function Header({
   status?: { label: string; tone: "red" | "amber" | "green"; left?: string };
   /** Example systems from the seed data; nothing is connected, so the line says "Example". */
   systems?: string[];
+  /** Opens the "connect your tools" placeholder. */
+  onConnect?: () => void;
   /** Hand off only counts as done once the employee really was handed off. */
   handedOff?: boolean;
   /** Hide the 4-step stepper (the Trust tab is not part of the flow). */
@@ -55,7 +59,20 @@ export function Header({
             {status?.left && <span className="text-sm text-muted">{status.left}</span>}
           </div>
           {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
-          {systems && systems.length > 0 && <p className="truncate text-xs text-faint">Example systems: {systems.join(" · ")}</p>}
+          {((systems && systems.length > 0) || onConnect) && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
+              {systems && systems.length > 0 && <span className="min-w-0">Example systems: {systems.join(" · ")}</span>}
+              {onConnect && (
+                <button
+                  type="button"
+                  onClick={onConnect}
+                  className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  + Connect your tools <V2Pill />
+                </button>
+              )}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-4 sm:gap-6">

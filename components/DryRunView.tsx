@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CircleCheck, Hand, Hourglass, PencilLine, ShieldAlert, Shuffle, Timer, TriangleAlert } from "lucide-react";
 import type { Case, RunResult, RunStatus } from "@/lib/types";
 import { INFO, InfoTip } from "./InfoTip";
+import { askSpec, useV2, V2Pill } from "./V2";
 
 /** Only 4 statuses (V2 §3.1). */
 export const STATUS: Record<RunStatus, { label: string; Icon: React.ComponentType<{ className?: string }>; chip: string; icon: string; border: string }> = {
@@ -85,9 +86,15 @@ export function DryRunView({
   onRetryCases,
   exportSlot,
   learnedSlot,
+  onPastWork,
+  askPerson,
 }: {
   /** "What I learned from this run" panel. */
   learnedSlot?: React.ReactNode;
+  /** Opens the "practice on your own past cases" placeholder. */
+  onPastWork: () => void;
+  /** Who a question would go to, from the playbook's own people. */
+  askPerson: (question: string) => string;
   cases: Case[];
   /** Own process: test cases are still being written (or that failed). */
   preparing: "writing" | "error" | "resting" | null;
@@ -126,6 +133,21 @@ export function DryRunView({
         {!finished && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />}
       </h1>
       {caption && <p className="mt-1.5 text-muted">{caption}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span className="text-muted">Cases:</span>
+        <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-line p-0.5">
+          <span aria-current="true" className="rounded-md bg-soft px-2.5 py-1 font-medium">
+            Sample cases
+          </span>
+          <button
+            type="button"
+            onClick={onPastWork}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-muted hover:bg-soft hover:text-ink"
+          >
+            From your past work <V2Pill />
+          </button>
+        </div>
+      </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-line px-5 py-3.5">
         {(["done", "waiting", "draft", "needs_you"] as const).map((s) => {
@@ -191,7 +213,7 @@ export function DryRunView({
           return (
             // Swap straight from placeholder to card (no exit animation, so it never waits on frames).
             r ? (
-                <ResultCard key={c.id} c={c} r={r} rerunning={rerunning.includes(c.id)} onOpen={() => onOpen(c.id)} />
+                <ResultCard key={c.id} c={c} r={r} rerunning={rerunning.includes(c.id)} onOpen={() => onOpen(c.id)} askPerson={askPerson} />
               ) : (
                 <div
                   key={c.id}
@@ -277,12 +299,15 @@ function ResultCard({
   r,
   rerunning,
   onOpen,
+  askPerson,
 }: {
   c: Case;
   r: RunResult;
   rerunning: boolean;
   onOpen: () => void;
+  askPerson: (question: string) => string;
 }) {
+  const v2 = useV2();
   const needs = r.status === "needs_you" && !r.guardNote;
   const deadlineOpen = r.deadline && r.status !== "done";
   const owner = handoffOwner(r);
@@ -349,8 +374,9 @@ function ResultCard({
           {r.guardNote}
         </p>
       )}
-      <div className="mt-auto pt-3">
+      <div className="mt-auto flex flex-wrap items-center pt-3">
         {needs ? (
+          <>
           <button
             type="button"
             onClick={onOpen}
@@ -358,6 +384,17 @@ function ResultCard({
           >
             Answer
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const question = r.escalation?.question ?? r.summary;
+              v2.open(askSpec({ person: askPerson(question), question, answerMyself: onOpen }));
+            }}
+            className="ml-1 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm text-muted hover:bg-soft hover:text-ink"
+          >
+            Ask someone <V2Pill />
+          </button>
+          </>
         ) : r.status === "draft" && r.draft ? (
           <button
             type="button"

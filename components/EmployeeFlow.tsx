@@ -43,6 +43,8 @@ import {
 } from "@/lib/org";
 import { EarlierRuns } from "@/components/EarlierRuns";
 import { useOrg } from "@/lib/useOrg";
+import { toolsSpec, useV2 } from "@/components/V2";
+import { contactLabel, pickContact } from "@/lib/contacts";
 import { LearnedPanel, type LearnedItem } from "@/components/LearnedPanel";
 import { DraftBox } from "@/components/DraftBox";
 
@@ -81,6 +83,7 @@ async function postJSON<T>(url: string, body: unknown, timeoutMs = 32_000): Prom
 export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; variant?: "page" | "home" }) {
   const router = useRouter();
   const snap = useOrg();
+  const v2 = useV2();
   const [loaded, setLoaded] = useState(false);
   /** The employee this flow belongs to; null while a new job is still being explained. */
   const [empId, setEmpId] = useState<string | null>(routeId === DRAFT_ID ? null : routeId);
@@ -918,6 +921,7 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
         status={playbook ? { label: status.label, tone: status.tone, left: status.left } : undefined}
         handedOff={status.handedOff}
         systems={emp ? exampleSystems(emp, playbook) : undefined}
+        onConnect={emp ? () => v2.open(toolsSpec(() => {})) : undefined}
         showReset={reached > 1 || text.length > 0}
       />
 
@@ -1024,6 +1028,7 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
                     onRetry={() => applyError && applyAnswers(applyError.answers)}
                     onAnswer={(qid, t) => applyAnswers([{ questionId: qid, text: t }])}
                     canAcceptAll={!noSteps}
+                    askPerson={(q) => contactLabel(pickContact(playbook, q))}
                     onAcceptAll={() => applyAnswers(open.map((q) => ({ questionId: q.id, text: q.suggestedAnswer })))}
                   />
                 </div>
@@ -1039,6 +1044,8 @@ export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; v
             preparing={cases.length === 0 ? (casesState === "idle" ? "writing" : casesState) : null}
             onRetryCases={startDryRun}
             caption={replay && sample ? "Recorded sample run · try your own notes to see it live" : undefined}
+            onPastWork={() => v2.open(toolsSpec(() => {}))}
+            askPerson={(q) => (playbook ? contactLabel(pickContact(playbook, q)) : "")}
             exportSlot={playbook && <ExportButtons playbook={playbook} onCopied={onCopied} />}
             learnedSlot={
               playbook && (

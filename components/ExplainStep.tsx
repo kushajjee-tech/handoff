@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, CircleAlert, Sparkles } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, Paperclip, Sparkles } from "lucide-react";
+import { uploadSpec, useV2, V2Pill } from "./V2";
 import { Button } from "./ui";
 import { SAMPLES, type SampleId } from "@/lib/sample";
 
@@ -48,6 +49,7 @@ export function ExplainStep({
   notice: Notice | null;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const v2 = useV2();
 
   // Auto-grow the textarea (capped so the page never scrolls away from the button).
   useLayoutEffect(() => {
@@ -111,7 +113,16 @@ export function ExplainStep({
             building ? "text-muted" : ""
           }`}
         />
-        <div className="flex items-center justify-end px-3 pb-3">
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 px-3 pb-3">
+          {!building && (
+            <button
+              type="button"
+              onClick={() => v2.open(uploadSpec(() => ref.current?.focus()))}
+              className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-[0.9375rem] text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Paperclip className="h-4 w-4" /> Upload a guide <V2Pill />
+            </button>
+          )}
           {!building && (
             <Button
               onClick={tryBuild}

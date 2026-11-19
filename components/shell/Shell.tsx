@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, Check, ChevronsUpDown, CircleHelp, House, Inbox, Menu, PanelLeftClose, PanelLeftOpen, Play, UserRound, X } from "lucide-react";
 import { Tour } from "@/components/Tour";
+import { V2Provider } from "@/components/V2";
 import { ME, attentionSummary, inboxItems } from "@/lib/org";
 import { useOrg } from "@/lib/useOrg";
 
@@ -62,6 +63,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <V2Provider>
     <div className="shell flex min-h-screen" data-collapsed={collapsed}>
       {/* Desktop sidebar */}
       <aside
@@ -119,6 +121,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
       <Tour />
     </div>
+    </V2Provider>
   );
 }
 

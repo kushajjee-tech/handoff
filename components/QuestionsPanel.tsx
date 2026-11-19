@@ -5,6 +5,7 @@ import { Check, MessageCircle } from "lucide-react";
 import { chipLabel, type Playbook } from "@/lib/types";
 import type { MissingChip } from "@/lib/readiness";
 import { Button } from "./ui";
+import { askSpec, useV2, V2Pill } from "./V2";
 import { GuessNote } from "./TeachBox";
 
 type Question = Playbook["questions"][number];
@@ -76,6 +77,7 @@ export function QuestionsPanel({
   onAnswer,
   onAcceptAll,
   canAcceptAll = true,
+  askPerson,
   error,
   onRetry,
   missing,
@@ -96,6 +98,8 @@ export function QuestionsPanel({
   onAcceptAll: () => void;
   /** false for a playbook with no steps: there is nothing to accept suggestions into. */
   canAcceptAll?: boolean;
+  /** Who the question would go to ("Meera (Finance lead)"): taken from the playbook, never invented. */
+  askPerson: (question: string) => string;
 }) {
   // Conflicts first, then gaps, then unsure items.
   const rank = { conflict: 0, gap: 1, unsure: 2 } as const;
@@ -160,6 +164,7 @@ export function QuestionsPanel({
             locked={anyBusy}
             focus={focusId?.id === q.id ? focusId.n : 0}
             onAnswer={(t) => onAnswer(q.id, t)}
+            person={askPerson(q.question)}
           />
         ))}
       </ol>
@@ -188,6 +193,7 @@ function QuestionItem({
   locked,
   focus,
   onAnswer,
+  person,
 }: {
   q: Question;
   voices: Playbook["voices"];
@@ -197,7 +203,9 @@ function QuestionItem({
   locked: boolean;
   focus: number;
   onAnswer: (text: string) => void;
+  person: string;
 }) {
+  const v2 = useV2();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(q.suggestedAnswer);
   const [flash, setFlash] = useState(false);
@@ -297,7 +305,7 @@ function QuestionItem({
             )}
             {!editing && q.isGuess && <GuessNote />}
 
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
               {busy ? (
                 <span className="flex items-center gap-2 text-sm text-muted">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
@@ -333,6 +341,25 @@ function QuestionItem({
                   >
                     Edit
                   </Button>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() =>
+                      v2.open(
+                        askSpec({
+                          person,
+                          question: q.question,
+                          answerMyself: () => {
+                            setDraft(q.suggestedAnswer);
+                            setEditing(true);
+                          },
+                        }),
+                      )
+                    }
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm text-muted hover:bg-soft hover:text-ink disabled:opacity-50"
+                  >
+                    Ask someone <V2Pill />
+                  </button>
                 </>
               )}
             </div>
