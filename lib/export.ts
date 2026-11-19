@@ -59,7 +59,7 @@ export function playbookMarkdown(pb: Playbook): string {
     add("", "## Open questions", "");
     open.forEach((q) => add(`- [${q.kind}] ${q.question} _(suggested: ${q.suggestedAnswer}${q.isGuess ? " — a guess" : ""})_`));
   }
-  add("", "---", "_Sources: (inferred) = added by the AI, (answered) = answered before the dry run, (taught) = taught during the dry run. Untagged = stated in the notes._", "");
+  add("", "---", "_Sources: (inferred) = added by the AI, (answered) = answered before practice, (taught) = taught during practice. Untagged = stated in the notes._", "");
   return lines.join("\n");
 }
 

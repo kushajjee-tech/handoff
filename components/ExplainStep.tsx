@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Button } from "./ui";
 import { SAMPLES, type SampleId } from "@/lib/sample";
 
@@ -26,9 +26,10 @@ export function ExplainStep({
   onSample,
   onBuilt,
   notice,
-  onTour,
+  variant = "page",
 }: {
-  onTour: () => void;
+  /** "home": just the start box (the page around it is the Home page). */
+  variant?: "home" | "page";
   text: string;
   onText: (t: string) => void;
   building: boolean;
@@ -52,15 +53,19 @@ export function ExplainStep({
   const empty = text.trim().length === 0;
 
   return (
-    <section className="mx-auto max-w-[760px] px-6 pt-16 pb-24 sm:pt-20">
-      <h1 className="text-[2.5rem] leading-[1.1] font-semibold tracking-tight">Explain a job once.</h1>
-      <p className="mt-3 text-lg text-muted [text-wrap:balance]">
-        I&apos;ll turn it into a playbook an AI employee can run — then prove it on real-looking cases.
-      </p>
+    <section className={variant === "home" ? "" : "mx-auto max-w-[760px] px-6 pt-16 pb-24 sm:pt-20"}>
+      {variant === "page" && (
+        <>
+          <h1 className="text-[2.5rem] leading-[1.1] font-semibold tracking-tight">Explain a job once.</h1>
+          <p className="mt-3 text-lg text-muted [text-wrap:balance]">
+            I&apos;ll turn it into a playbook an AI employee can run, then prove it on real-looking cases.
+          </p>
+        </>
+      )}
 
       <div
-        data-tour="textbox"
-        className={`mt-8 rounded-xl border bg-white transition-colors focus-within:border-accent/60 ${
+        data-tour={variant === "home" ? "start" : undefined}
+        className={`${variant === "home" ? "mt-7" : "mt-8"} rounded-xl border bg-white transition-colors focus-within:border-accent/60 ${
           building ? "border-line bg-soft" : "border-line"
         }`}
       >
@@ -72,8 +77,8 @@ export function ExplainStep({
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !empty) onBuild();
           }}
-          placeholder="Tell me how this job is done — the way you'd explain it to a new hire. Messy is fine."
-          rows={5}
+          placeholder="Describe the process… the way you'd explain it to a new hire. Messy is fine."
+          rows={variant === "home" ? 4 : 5}
           className={`block w-full resize-none rounded-t-xl bg-transparent px-5 pt-4 pb-2 text-[0.9375rem] leading-relaxed outline-none placeholder:text-faint ${
             building ? "text-muted" : ""
           }`}
@@ -108,7 +113,7 @@ export function ExplainStep({
                 )}
               </p>
             )}
-            <div data-tour="samples" className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <span className="text-muted">No notes handy? Try a sample:</span>
               {(Object.keys(SAMPLES) as SampleId[]).map((id) => (
                 <Button key={id} variant="secondary" onClick={() => onSample(id)}>
@@ -116,7 +121,15 @@ export function ExplainStep({
                 </Button>
               ))}
             </div>
-            <HowItWorks onTour={onTour} />
+            {variant === "home" && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("handoff:tour"))}
+                className="mt-3 text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Take the 30-second tour
+              </button>
+            )}
           </motion.div>
       )}
     </section>
@@ -172,45 +185,5 @@ function BuildProgress({ dataReady, onDone }: { dataReady: boolean; onDone: () =
         ) : null,
       )}
     </motion.ul>
-  );
-}
-
-/** "How it works": three calm steps under the input, so the page explains itself (V3 §2.1). */
-function HowItWorks({ onTour }: { onTour: () => void }) {
-  const steps = [
-    { n: 1, title: "Explain", text: "Paste notes, a Slack thread or an SOP." },
-    { n: 2, title: "Fill gaps", text: "I draft the playbook and ask only what I can't work out." },
-    {
-      n: 3,
-      title: "Dry run",
-      text: "I run it on 8 realistic cases, including 2 curveballs, and learn from what I get wrong.",
-    },
-  ];
-  return (
-    <div className="mt-14 border-t border-line pt-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">How it works</h2>
-        <button
-          type="button"
-          onClick={onTour}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Play className="h-3.5 w-3.5 fill-current" /> Take the 30-second tour
-        </button>
-      </div>
-      <ol className="mt-4 grid gap-6 sm:grid-cols-3">
-        {steps.map((s) => (
-          <li key={s.n} className="flex gap-3">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
-              {s.n}
-            </span>
-            <div>
-              <div className="font-medium">{s.title}</div>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }

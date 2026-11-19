@@ -1,18 +1,16 @@
 "use client";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Lightbulb, Lock, Sparkles } from "lucide-react";
-import { InfoTip } from "@/components/InfoTip";
+import { ActivityIcon } from "@/components/shell/ActivityIcon";
+import { INFO, InfoTip } from "@/components/InfoTip";
 import { GOAL, LEVEL_LABEL, SNOOZE_CASES, isLocked, suggestionsFor, type ActionRecord } from "@/lib/autonomy";
-import type { Employee } from "@/lib/org";
+import { ago, type ActivityEvent, type Employee } from "@/lib/org";
 import type { Playbook, Trust } from "@/lib/types";
 
-const TRUST_INFO =
-  "I earn autonomy one action at a time. After 20 correct in a row, I'll ask to move that action up a level. One mistake moves it back.";
-
-const GROUPS: { level: Trust; title: string; cls: string }[] = [
-  { level: "do", title: "Do", cls: "text-emerald-700" },
-  { level: "draft", title: "Draft for you", cls: "text-violet-700" },
-  { level: "ask", title: "Ask first", cls: "text-amber-700" },
+const GROUPS: { level: Trust; title: string; hint: string; cls: string }[] = [
+  { level: "do", title: "Do", hint: INFO.trustDo, cls: "text-emerald-700" },
+  { level: "draft", title: "Draft for you", hint: INFO.trustDraft, cls: "text-violet-700" },
+  { level: "ask", title: "Ask first", hint: INFO.trustAsk, cls: "text-amber-700" },
 ];
 
 /**
@@ -23,12 +21,15 @@ export function TrustTab({
   employee,
   playbook,
   flash,
+  history,
   onPromote,
   onSnooze,
 }: {
   employee: Employee;
   playbook: Playbook;
   flash: Set<string>;
+  /** This employee's Activity entries, newest first. */
+  history: ActivityEvent[];
   onPromote: (trustId: string) => void;
   onSnooze: (trustId: string) => void;
 }) {
@@ -40,12 +41,13 @@ export function TrustTab({
     <section className="mx-auto max-w-[1040px] px-6 pt-8 pb-24">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            Earned autonomy <InfoTip text={TRUST_INFO} label="How trust is earned" align="left" />
+          <h2 data-tour="trust-header" className="flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
+            Trust
+            <InfoTip
+              text={`What ${employee.name} does alone, what it drafts, and what it always asks about. ${INFO.autonomy}`}
+              label="About Trust and earned autonomy"
+            />
           </h2>
-          <p className="mt-1 text-muted">
-            What {employee.name} does alone, what it drafts, and what it always asks about — with the track record behind each.
-          </p>
         </div>
         {simulated && (
           <span
@@ -58,7 +60,7 @@ export function TrustTab({
       </div>
 
       {suggestions.map((g) => (
-        <div key={g.trustId} className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-5">
+        <div key={g.trustId} data-tour="suggestion" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-5">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-blue-700">
               <Lightbulb className="h-4 w-4" />
@@ -94,12 +96,14 @@ export function TrustTab({
       ))}
 
       <div className="space-y-5">
-        {GROUPS.map(({ level, title, cls }) => {
+        {GROUPS.map(({ level, title, hint, cls }) => {
           const items = playbook.trust.filter((t) => t.level === level);
           return (
             <div key={level}>
-              <div className={`mb-2 flex items-center gap-2 text-sm font-semibold ${cls}`}>
-                {title} <span className="font-normal text-faint">{items.length}</span>
+              <div className={`mb-2 flex items-center gap-1.5 text-sm font-semibold ${cls}`}>
+                {title}
+                <InfoTip text={hint} label={`What does ${title} mean?`} />
+                <span className="font-normal text-faint">{items.length}</span>
               </div>
               <div className="overflow-hidden rounded-xl border border-line bg-white">
                 <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_5rem_minmax(0,1.5fr)] gap-4 border-b border-line bg-soft px-4 py-2 text-xs font-medium tracking-wide text-faint uppercase md:grid">
@@ -124,6 +128,24 @@ export function TrustTab({
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-10">
+        <h3 className="font-semibold">History</h3>
+        <p className="mt-0.5 text-sm text-muted">Corrections you make become rules in the Playbook.</p>
+        <ol className="mt-3 divide-y divide-line rounded-xl border border-line bg-white">
+          {history.length === 0 && <li className="px-4 py-4 text-sm text-faint">Nothing yet.</li>}
+          {history.map((e) => (
+            <li key={e.id} className="flex items-start gap-3 px-4 py-3">
+              <ActivityIcon kind={e.kind} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm leading-snug">{e.text}</p>
+                <p className="mt-0.5 text-xs text-faint">{e.actor}</p>
+              </div>
+              <time className="shrink-0 pt-0.5 text-xs text-faint">{ago(e.at)}</time>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

@@ -1,10 +1,6 @@
 "use client";
 import Link from "next/link";
-import { createContext, useContext } from "react";
-
-/** Any control that isn't wired up calls soon(): one small toast, never a dead click. */
-export const ShellContext = createContext<{ soon: (text?: string) => void }>({ soon: () => {} });
-export const useShell = () => useContext(ShellContext);
+import { InfoTip } from "@/components/InfoTip";
 
 /** Every shell page shares one centred width. */
 export function Page({ children }: { children?: React.ReactNode; wide?: boolean }) {
@@ -13,33 +9,24 @@ export function Page({ children }: { children?: React.ReactNode; wide?: boolean 
 
 export function PageHeader({
   title,
-  subtitle,
+  info,
   action,
 }: {
   title: string;
-  subtitle?: string;
+  /** Helper text lives in an ⓘ next to the title, not in a caption under it. */
+  info?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+        <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
+          {title}
+          {info && <InfoTip text={info} label={`About ${title}`} />}
+        </h1>
       </div>
       {action}
     </div>
-  );
-}
-
-/** A tiny grey label on numbers and rows that are seeded, not real. */
-export function SampleTag({ className = "", label = "Sample data" }: { className?: string; label?: string }) {
-  return (
-    <span
-      title="Seeded for the demo. Real activity replaces it as you use the app."
-      className={`inline-block whitespace-nowrap rounded bg-soft px-1.5 py-px text-[0.625rem] font-medium tracking-wide text-faint uppercase ${className}`}
-    >
-      {label}
-    </span>
   );
 }
 

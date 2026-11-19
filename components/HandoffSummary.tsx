@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { ArrowRight, Check, Download } from "lucide-react";
 import { Button } from "@/components/ui";
 import { downloadMarkdown } from "@/lib/export";
@@ -9,7 +8,7 @@ import type { Playbook } from "@/lib/types";
  * Step ④ — the closing moment (V3 §3.2). A simulation: nothing goes live. This is where the
  * progressive-autonomy story lands, on one screen with one main action.
  */
-export function HandoffSummary({ name, playbook, cases }: { name: string; playbook: Playbook; cases: number }) {
+export function HandoffSummary({ name, playbook, cases, onOpenTrust }: { name: string; playbook: Playbook; cases: number; onOpenTrust: () => void }) {
   const n = (l: "do" | "draft" | "ask") => playbook.trust.filter((t) => t.level === l).length;
   const bullets = [
     <>
@@ -52,14 +51,11 @@ export function HandoffSummary({ name, playbook, cases }: { name: string; playbo
           ))}
         </ul>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link
-            href="/employees"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-base font-medium text-white transition-colors hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            Back to your AI employees <ArrowRight className="h-4 w-4" />
-          </Link>
+          <Button size="lg" onClick={onOpenTrust}>
+            Open Trust <ArrowRight className="h-4 w-4" />
+          </Button>
           <Button variant="secondary" size="lg" onClick={() => downloadMarkdown(playbook)}>
-            <Download className="h-4 w-4" /> Download playbook (.md)
+            <Download className="h-4 w-4" /> Download .md
           </Button>
         </div>
         <p className="mt-5 text-xs text-faint">This is a simulation: nothing goes live from this prototype.</p>

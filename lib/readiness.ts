@@ -117,9 +117,19 @@ export function questionCounts(pb: Playbook) {
   return { open: open.length, conflicts: open.filter((q) => q.kind === "conflict").length };
 }
 
-/** "5 open questions · 1 conflict" */
-export function openLabel(pb: Playbook): string {
+/** What is left to do, in plain words from the same counts: "1 conflict · 4 open questions". Zeros are hidden. */
+export function leftLabel(pb: Playbook): string {
   const { open, conflicts } = questionCounts(pb);
-  if (open === 0) return "No open questions";
-  return `${open} open ${open === 1 ? "question" : "questions"}${conflicts ? ` · ${conflicts} ${conflicts === 1 ? "conflict" : "conflicts"}` : ""}`;
+  const gaps = open - conflicts;
+  return [
+    conflicts ? `${conflicts} ${conflicts === 1 ? "conflict" : "conflicts"}` : "",
+    gaps ? `${gaps} open ${gaps === 1 ? "question" : "questions"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Plain-language status for a playbook that hasn't been handed off. The percentage is never shown. */
+export function statusWord(label: string): "Not ready" | "Ready for a supervised start" {
+  return label === "Not ready" ? "Not ready" : "Ready for a supervised start";
 }

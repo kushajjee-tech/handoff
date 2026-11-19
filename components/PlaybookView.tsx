@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import type { JobField, PathStep, Playbook, Source, Trust } from "@/lib/types";
 import { EditableText, InferredTag } from "./Editable";
-import { INFO, InfoTip } from "./InfoTip";
 import { Button } from "./ui";
+import { INFO, InfoTip } from "./InfoTip";
 
 type Change = (next: Playbook, changedIds: string[]) => void;
 
@@ -50,6 +50,8 @@ export function PlaybookView({
   exportSlot,
   caseCount = 6,
   focusRule,
+  briefing,
+  hideCta = false,
 }: {
   /** Set by a "Missing" chip: open Rules, scroll to this rule and offer Confirm / Edit. */
   focusRule?: { id: string; n: number } | null;
@@ -58,28 +60,43 @@ export function PlaybookView({
   flash: Set<string>;
   onDryRun: () => void;
   aside?: React.ReactNode;
-  /** The dry run is always enabled; it only becomes the primary action once the questions are done. */
+  /** Practice is always enabled; it only becomes the primary action once the questions are done. */
   ctaPrimary?: boolean;
   ctaNote?: string;
-  /** Answers are still being applied: hold the dry run for a moment. */
+  /** Answers are still being applied: hold practice for a moment. */
   ctaBusy?: boolean;
   exportSlot?: React.ReactNode;
   caseCount?: number;
+  /** The notes the playbook was built from, shown collapsed as "What you told me". */
+  briefing?: string;
+  /** Supervised employees have no practice call-to-action here. */
+  hideCta?: boolean;
 }) {
   const pb = playbook;
 
   return (
     <>
       <div
-        className={`mx-auto grid gap-8 px-6 pt-10 pb-32 ${
+        className={`mx-auto grid gap-8 px-6 pt-10 ${hideCta ? "pb-16" : "pb-32"} ${
           aside ? "max-w-[1200px] lg:grid-cols-[minmax(0,1fr)_400px]" : "max-w-[840px]"
         }`}
       >
         <main className="min-w-0">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-muted">I read your notes. Here&apos;s how I&apos;d do this job.</p>
+            <p className="flex items-center gap-1.5 font-semibold">
+              Playbook <InfoTip text={INFO.playbook} label="About the Playbook" />
+            </p>
             {exportSlot}
           </div>
+          {briefing && (
+            <details className="group mb-5 rounded-xl border border-line">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium hover:bg-soft/70 [&::-webkit-details-marker]:hidden">
+                What you told me
+                <ChevronDown className="h-4 w-4 text-faint transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="max-h-72 overflow-y-auto border-t border-line px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-muted">{briefing}</p>
+            </details>
+          )}
           <div id="sec-header">
             <JobHeader pb={pb} onChange={onChange} flash={flash} />
           </div>
@@ -97,14 +114,16 @@ export function PlaybookView({
         {aside && <aside className="min-w-0">{aside}</aside>}
       </div>
 
-      <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
-        <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
-          {ctaNote && <p className="text-center text-sm text-muted">{ctaNote}</p>}
-          <Button size="lg" variant={ctaPrimary ? "primary" : "secondary"} disabled={ctaBusy} onClick={onDryRun}>
-            Run a dry run on {caseCount} cases <ArrowRight className="h-4 w-4" />
-          </Button>
+      {!hideCta && (
+        <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
+          <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
+            {ctaNote && <p className="text-center text-sm text-muted">{ctaNote}</p>}
+            <Button size="lg" variant={ctaPrimary ? "primary" : "secondary"} disabled={ctaBusy} onClick={onDryRun}>
+              Run practice on {caseCount} cases <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
@@ -203,9 +222,8 @@ function TypicalPath({ pb, onChange, flash }: { pb: Playbook; onChange: Change; 
     <div className="overflow-hidden rounded-xl border border-line">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="flex items-center gap-1.5 font-medium">
-          Typical path <InfoTip text={INFO.path} label="What is the typical path?" align="left" />
+          Typical path <InfoTip text={INFO.path} label="About Typical path" />
         </h2>
-        <span className="hidden text-sm text-faint sm:inline">The usual order. I plan each case myself.</span>
       </div>
       <ol className="divide-y divide-line">
         {pb.path.map((s, i) => {
@@ -294,12 +312,11 @@ function TrustColumns({ pb, onChange, flash }: { pb: Playbook; onChange: Change;
     );
 
   return (
-    <div data-tour="trust" className="mt-4 rounded-xl border border-line">
+    <div className="mt-4 rounded-xl border border-line">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="flex items-center gap-1.5 font-medium">
-          What I do on my own <InfoTip text={INFO.trust} label="What are Do, Draft and Ask first?" align="left" />
+          What I do on my own <InfoTip text={`${INFO.mine} ${INFO.trustLevels}`} label="About What I do on my own" />
         </h2>
-        <span className="hidden text-sm text-faint sm:inline">Click an action to change it.</span>
       </div>
       <div className="grid gap-3 p-3 sm:grid-cols-3">
         {(["do", "draft", "ask"] as const).map((level) => {
@@ -383,7 +400,6 @@ function Sections({
     <div className="mt-4 space-y-2">
       <Section
         title="Rules"
-        info={INFO.rules}
         id="sec-rules"
         count={pb.rules.length}
         note={soft ? `${soft} unsure` : undefined}
@@ -473,7 +489,7 @@ function Sections({
         })}
       </Section>
 
-      <Section title="Hard stops" info={INFO.hardStops} id="sec-hardStops" count={pb.hardStops.length} flashed={pb.hardStops.some((h) => flash.has(h.id))}>
+      <Section title="Hard stops" id="sec-hardStops" count={pb.hardStops.length} flashed={pb.hardStops.some((h) => flash.has(h.id))}>
         {pb.hardStops.map((h) => (
           <Item key={h.id} flash={flash.has(h.id)} source={h.source} onConfirm={() => confirmSource("hardStops", h.id)}>
             <ShieldAlert className="mr-1.5 mb-0.5 inline h-4 w-4 text-red-600" />
@@ -483,7 +499,7 @@ function Sections({
         ))}
       </Section>
 
-      <Section title="People" info={INFO.people} id="sec-approvals" count={pb.people.length} flashed={pb.people.some((p) => flash.has(p.id))}>
+      <Section title="People" id="sec-approvals" count={pb.people.length} flashed={pb.people.some((p) => flash.has(p.id))}>
         {pb.people.map((p) => (
           <Item key={p.id} flash={flash.has(p.id)} source={p.source} onConfirm={() => confirmSource("people", p.id)}>
             <span className="font-medium">{p.name}</span>
@@ -507,7 +523,6 @@ const KIND: Record<Playbook["people"][number]["kind"], { label: string; cls: str
 
 function Section({
   title,
-  info,
   id,
   count,
   note,
@@ -516,7 +531,6 @@ function Section({
   children,
 }: {
   title: string;
-  info?: string;
   id?: string;
   count: number;
   note?: string;
@@ -527,7 +541,7 @@ function Section({
   if (count === 0) return null; // appears (already open) once an answer adds the first item
   return (
     <div id={id}>
-      <SectionBody title={title} info={info} count={count} note={note} flashed={flashed} focusKey={focusKey}>
+      <SectionBody title={title} count={count} note={note} flashed={flashed} focusKey={focusKey}>
         {children}
       </SectionBody>
     </div>
@@ -536,7 +550,6 @@ function Section({
 
 function SectionBody({
   title,
-  info,
   count,
   note,
   flashed,
@@ -544,7 +557,6 @@ function SectionBody({
   children,
 }: {
   title: string;
-  info?: string;
   count: number;
   note?: string;
   flashed: boolean;
@@ -573,7 +585,6 @@ function SectionBody({
         className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-4 py-3 text-left hover:bg-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span className="font-medium">{title}</span>
-        {info && <InfoTip text={info} label={`What are ${title.toLowerCase()}?`} align="left" />}
         <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted tabular-nums">{count}</span>
         {note && <span className="text-xs text-amber-700">{note}</span>}
         <ChevronDown className={`ml-auto h-4 w-4 text-faint transition-transform duration-200 ${open ? "rotate-180" : ""}`} />

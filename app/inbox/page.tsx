@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ChevronRight, Inbox } from "lucide-react";
 import { EmptyState, Page, PageHeader } from "@/components/shell/ui";
 import { ItemChip } from "@/components/shell/ItemChip";
-import { ago, inboxItems } from "@/lib/org";
+import { ago, attentionSummary, inboxItems } from "@/lib/org";
+import { INFO } from "@/components/InfoTip";
 import { useOrg } from "@/lib/useOrg";
 
 type Tab = "all" | "needs_you" | "draft" | "suggestion";
@@ -14,21 +15,17 @@ export default function InboxPage() {
   const [tab, setTab] = useState<Tab>("all");
   if (!snap) return <Page />;
   const all = inboxItems(snap.org, snap.flows);
-  const n = {
-    all: all.length,
-    needs_you: all.filter((i) => i.status === "needs_you").length,
-    draft: all.filter((i) => i.status === "draft").length,
-    suggestion: all.filter((i) => i.status === "suggestion").length,
-  };
+  const sum = attentionSummary(all);
+  const n = { all: sum.total, needs_you: sum.needs, draft: sum.drafts, suggestion: sum.suggestions };
   const items = tab === "all" ? all : all.filter((i) => i.status === tab);
   const tabs: [Tab, string][] = [["all", "All"], ["needs_you", "Needs you"], ["draft", "Draft for you"], ["suggestion", "Suggestions"]];
   return (
     <Page>
-      <PageHeader title="Inbox" subtitle="Every case and suggestion waiting on a decision from you, across all AI employees." />
+      <PageHeader title="Needs you" info={INFO.needsYou} />
       {all.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          text="Nothing is waiting on you. Run a dry run and any case that needs your input shows up here."
+          text="Nothing is waiting on you. Run practice on an employee and anything that needs your input shows up here."
           action={{ label: "Go to AI employees", href: "/employees" }}
         />
       ) : (
@@ -54,21 +51,23 @@ export default function InboxPage() {
               <li key={`${i.employeeId}-${i.caseId}`}>
                 <Link
                   href={i.href}
-                  className="flex items-start gap-4 px-4 py-3.5 hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium">{i.caseTitle}</span>
-                      <span className="text-sm text-muted">{i.caseSubtitle}</span>
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-sm text-muted">{i.reason}</p>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-medium">{i.caseTitle}</span>
+                    <span className="text-sm text-muted">{i.caseSubtitle}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <ItemChip status={i.status} />
+                    <ChevronRight className="hidden h-4 w-4 shrink-0 text-faint sm:block" />
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="line-clamp-2 text-sm text-muted">{i.reason}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-faint">
                       <span className="rounded-full bg-soft px-2 py-0.5 font-medium text-muted">{i.employeeName}</span>
                       <span>{ago(i.at)}</span>
                     </div>
                   </div>
-                  <ItemChip status={i.status} />
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-faint" />
                 </Link>
               </li>
             ))}

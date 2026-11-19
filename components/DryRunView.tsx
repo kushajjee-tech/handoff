@@ -49,7 +49,6 @@ export function DeadlineChip({ due, what, ownedBy }: { due: string; what?: strin
     <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${cls}`}>
       <Timer className="h-3 w-3" />
       {text}
-      <InfoTip text={INFO.deadline} label="What is this deadline?" />
     </span>
   );
 }
@@ -68,7 +67,6 @@ export function RiskTag() {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-red-700">
       <TriangleAlert className="h-3 w-3" /> risk
-      <InfoTip text={INFO.risk} label="What is a risk tag?" />
     </span>
   );
 }
@@ -81,8 +79,8 @@ export function DryRunView({
   onOpen,
   onRetry,
   rerunning,
-  score,
-  label,
+  caption,
+  history,
   preparing,
   onRetryCases,
   exportSlot,
@@ -97,9 +95,10 @@ export function DryRunView({
   exportSlot?: React.ReactNode;
   /** Cases re-running after a taught answer (shimmer in place). */
   rerunning: string[];
-  /** Readiness, shown so teaching visibly moves it. */
-  score: number;
-  label: string;
+  /** "Recorded sample run · …" for the sample employees. */
+  caption?: string;
+  /** A supervised employee: this run is history from before the hand-off. */
+  history?: boolean;
   results: Record<string, RunResult>;
   /** Case ids in the order their cards were revealed. */
   shown: string[];
@@ -122,21 +121,19 @@ export function DryRunView({
   return (
     <section className="mx-auto max-w-[1200px] px-6 pt-10 pb-24">
       <h1 className="flex items-center gap-2 text-[1.75rem] leading-tight font-semibold tracking-tight">
-        Dry run <InfoTip text={INFO.dryRun} label="What is a dry run?" align="left" />
+        Practice
+        <InfoTip text={`A safe rehearsal on ${cases.length} realistic cases. Nothing touches real systems.`} label="About Practice" />
+        {!finished && <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />}
       </h1>
-      <p className="mt-1.5 text-muted">
-        {cases.length} cases · nothing touches real systems
-        {!finished && <span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-accent align-middle" />}
-      </p>
+      {caption && <p className="mt-1.5 text-muted">{caption}</p>}
 
-      <div data-tour="statusbar" className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-line px-5 py-3.5">
+      <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-line px-5 py-3.5">
         {(["done", "waiting", "draft", "needs_you"] as const).map((s) => {
           const { label, Icon, icon } = STATUS[s];
           return (
             <span key={s} className="flex items-center gap-2 text-[0.9375rem]">
               <Icon className={`h-4 w-4 ${icon}`} />
               {label}
-              <InfoTip text={INFO[s]} label={`What does “${label}” mean?`} />
               <motion.span
                 key={count(s)}
                 initial={{ scale: 1.35, opacity: 0.4 }}
@@ -149,11 +146,16 @@ export function DryRunView({
             </span>
           );
         })}
-        <ScorePill score={score} label={label} />
+        <InfoTip text={INFO.statuses} label="What do the statuses mean?" />
       </div>
 
+      {history && finished && (
+        <p className="mt-4 text-[0.9375rem] text-muted">
+          The practice run from before hand-off. Live work now comes through the Trust tab and the Needs you page.
+        </p>
+      )}
       <AnimatePresence>
-        {finished && needYou > 0 && (
+        {!history && finished && needYou > 0 && (
           <motion.p
             key={`${needYou}-${hardStops}`}
             initial={{ opacity: 0, y: -4 }}
@@ -172,7 +174,7 @@ export function DryRunView({
             </span>
           </motion.p>
         )}
-        {finished && needYou === 0 && (
+        {!history && finished && needYou === 0 && (
           <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-[0.9375rem]">
             No case needs you.{" "}
             <span className="text-muted">
@@ -266,7 +268,6 @@ export function CurveballTag() {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-violet-700">
       <Shuffle className="h-3 w-3" /> Curveball · not in your notes
-      <InfoTip text={INFO.curveball} label="What is a curveball?" />
     </span>
   );
 }
@@ -376,42 +377,6 @@ function ResultCard({
         )}
       </div>
     </motion.div>
-  );
-}
-
-function ScorePill({ score, label }: { score: number; label: string }) {
-  const r = 9;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="ml-auto flex items-center gap-2 text-[0.9375rem] text-muted">
-      <svg width="22" height="22" viewBox="0 0 22 22" className="-rotate-90" aria-hidden>
-        <circle cx="11" cy="11" r={r} fill="none" stroke="#E5E7EB" strokeWidth="3" />
-        <motion.circle
-          cx="11"
-          cy="11"
-          r={r}
-          fill="none"
-          stroke="#0F766E"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          initial={false}
-          animate={{ strokeDashoffset: c * (1 - score / 100) }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-        />
-      </svg>
-      {label}
-      <motion.span
-        key={score}
-        initial={{ scale: 1.3, color: "#0F766E" }}
-        animate={{ scale: 1, color: "#111111" }}
-        transition={{ duration: 0.6 }}
-        className="font-semibold tabular-nums"
-      >
-        {score}%
-      </motion.span>
-      <InfoTip text={INFO.readiness} label="What is readiness?" align="right" />
-    </span>
   );
 }
 

@@ -14,21 +14,23 @@ npm run dev
 
 **Live calls** (your own notes, edited answers) use `MODEL_BUILD` / `MODEL_RUN` (default `claude-haiku-5-5`) and stop for the day after `DAILY_CALL_CAP` calls. A taught answer can never turn a fraud or security stop into "done", and answers that would weaken one are not added to the playbook.
 
-## Product shell (routes)
+## Routes (v4.1: one job, one journey)
 
 | Route | What it is |
 |---|---|
-| `/` | Overview: KPIs, 7-day chart, what needs you, recent activity (seeded numbers carry a "Sample data" tag) |
-| `/employees` | Your AI employees (the two samples are pre-seeded in their starting state) |
-| `/employee/new`, `/employee/[id]` | The 4-step flow: Explain → Fill gaps → Dry run → Hand off |
-| `/inbox`, `/runs`, `/briefings`, `/playbooks`, `/activity` | Cross-employee views built from real localStorage data |
-| `/integrations`, `/settings`, `/profile` | Finished-looking placeholders ("Not in this prototype") |
+| `/` | Home: the problem, the start box (samples start building at once), how it works, the example employees |
+| `/employees` | AI employees (same cards as Home) |
+| `/employee/[id]` | Practice · Playbook · Trust (Trust only once Supervised). Not-ready employees keep the 4-step stepper |
+| `/inbox` | "Needs you": every case, draft and trust suggestion waiting on a decision |
+| `/account` | One read-only page: profile and workspace details (opened from the avatar menu) |
 
-Everything lives in localStorage (`handoff:org:v1` for employees, runs and activity; `handoff:flow:<id>` per employee).
-Deep links: `?step=playbook|dryrun`, `?case=<id>` (opens that case's drawer), `?tour=1`.
+`/runs`, `/briefings`, `/playbooks`, `/activity` redirect to `/employees`; `/integrations` and `/employee/new` redirect to `/`; `/settings` and `/profile` redirect to `/account`.
+
+Everything lives in localStorage (`handoff:org:v3` for employees, runs and history; `handoff:flow:<id>` per employee).
+Deep links: `?tab=practice|playbook|trust`, `?case=<id>` (opens that case's drawer).
 
 ## Seed data
 
-On first load both samples are employees with one stored dry run (`fixtures/seed-runs.json`, built from the replay
+On first load both samples are employees with one stored practice run (`fixtures/seed-runs.json`, built from the replay
 recordings by `node scripts/build-seed.mjs` with the dev server running). The AP clerk is already supervised, with
-simulated history for "earned autonomy". The org key is `handoff:org:v2`; clear `handoff:*` in localStorage to reseed.
+simulated history for "earned autonomy". Clear `handoff:*` in localStorage to reseed.

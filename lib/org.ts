@@ -1,7 +1,7 @@
 import type { Case, Playbook, RunResult } from "@/lib/types";
 import { withOwnerDefault } from "@/lib/patch";
 import { applyTrust } from "@/lib/trustApply";
-import { openLabel, questionCounts, readiness } from "@/lib/readiness";
+import { leftLabel, questionCounts, readiness, statusWord } from "@/lib/readiness";
 import type { Autonomy } from "@/lib/autonomy";
 import { suggestionsFor, type Suggestion } from "@/lib/autonomy";
 import { REFUND_BRIEFING, SAMPLE_BRIEFING, type SampleId } from "@/lib/sample";
@@ -34,7 +34,7 @@ export interface FlowState {
   results: Record<string, RunResult>;
   shown: string[];
   ownCases: Case[];
-  /** The dry run these results belong to (a RunRecord id). */
+  /** The practice run these results belong to (a RunRecord id). */
   runId?: string | null;
 }
 
@@ -79,7 +79,7 @@ export interface RunRecord {
 export interface ActivityEvent {
   id: string;
   at: number;
-  kind: "built" | "answered" | "taught" | "kept" | "approved" | "run" | "handoff" | "connected" | "created" | "trust";
+  kind: "built" | "answered" | "taught" | "kept" | "approved" | "run" | "handoff" | "trust";
   text: string;
   actor: string;
   employeeId?: string;
@@ -93,10 +93,16 @@ export interface Org {
   events: ActivityEvent[];
 }
 
-const ORG_KEY = "handoff:org:v2";
+const ORG_KEY = "handoff:org:v3";
 const flowKey = (id: string) => `handoff:flow:${id}`;
 export const ORG_EVENT = "handoff:org";
-export const ME = { name: "Kushaj Agarwal", initials: "KA", role: "Ops lead", workspace: "Northwind Inc." };
+export const ME = {
+  name: "Kushaj Agarwal",
+  initials: "KA",
+  role: "Ops lead",
+  email: "kushaj@northwind.example",
+  workspace: "Northwind Inc.",
+};
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -113,7 +119,7 @@ function seed(): { org: Org; flows: Record<string, FlowState> } {
     trust: vendorBase.trust.map((t) => (t.id === "t3" || t.id === "t5" ? { ...t, level: "draft" as const } : t)),
   };
   const apAutonomy: Autonomy = {
-    t5: { streak: 20, edits: 0, phrase: "scheduled 20 payments", simulated: true },
+    t5: { streak: 20, edits: 0, phrase: "scheduled 20 payments", short: "schedule payments", simulated: true },
     t3: { streak: 12, edits: 0, simulated: true },
     t9: { streak: 7, edits: 1, lastMistake: "Returned INV-3305 citing the wrong reason; you edited the draft last week.", simulated: true },
   };
@@ -163,7 +169,7 @@ function seed(): { org: Org; flows: Record<string, FlowState> } {
     learned,
     seeded: true,
   });
-  // Each sample's latest dry run is stored, so it opens; older rows are summaries only.
+  // Each sample's latest practice run is stored, so it opens; older rows are summaries only.
   const latestAt: Record<string, number> = { "emp-vendor": now - 2 * DAY - 2 * HOUR, "emp-refund": now - 2 * HOUR };
   const flows: Record<string, FlowState> = {};
   const latest: RunRecord[] = employees.map((e) => {
@@ -190,21 +196,22 @@ function seed(): { org: Org; flows: Record<string, FlowState> } {
     seeded: true,
   });
   const events: ActivityEvent[] = [
-    ev("1", "created", 7 * DAY, "Kushaj Agarwal", "Workspace Northwind Inc. created"),
-    ev("2", "connected", 6 * DAY + 22 * HOUR, "Kushaj Agarwal", "Connected NetSuite and Gmail"),
-    ev("3", "built", 6 * DAY, "Ritu Sharma", "Playbook built for AP clerk from pasted notes", "emp-vendor"),
-    ev("4", "run", 5 * DAY + 3 * HOUR, "Handoff", "Dry run on 8 cases · AP clerk", "emp-vendor"),
-    ev("5", "taught", 4 * DAY + 2 * HOUR, "Ritu Sharma", "Rule taught: EUR invoice on a USD PO → convert at the invoice-date rate", "emp-vendor"),
-    ev("6", "connected", 3 * DAY + 20 * HOUR, "Kushaj Agarwal", "Connected Zendesk, Slack, Chargebee and Salesforce"),
-    ev("7", "built", 3 * DAY, "Kushaj Agarwal", "Playbook built for Refund desk from pasted notes", "emp-refund"),
-    ev("8", "run", 2 * DAY + 2 * HOUR, "Handoff", "Dry run on 8 cases · AP clerk", "emp-vendor"),
-    ev("9", "handoff", 2 * DAY, "Ritu Sharma", "AP clerk handed off for a supervised start (simulated)", "emp-vendor"),
-    ev("10", "run", 2 * HOUR, "Handoff", "Dry run on 8 cases · Refund desk", "emp-refund"),
+    ev("1", "built", 6 * DAY, "Ritu Sharma", "Playbook built for AP clerk from pasted notes", "emp-vendor"),
+    ev("2", "run", 5 * DAY + 3 * HOUR, "Handoff", "Practice run on 8 cases", "emp-vendor"),
+    ev("3a", "taught", 4 * DAY + 3 * HOUR, "Ritu Sharma", "Rule taught: EUR invoice on a USD PO → convert at the invoice-date rate · from INV-3390", "emp-vendor"),
+    ev("3b", "taught", 4 * DAY + 2 * HOUR, "Ritu Sharma", "Rule taught: more than $5 over the PO → hold and ask the buyer · from INV-2210", "emp-vendor"),
+    ev("3c", "taught", 3 * DAY + 8 * HOUR, "Ritu Sharma", "Rule taught: same vendor and invoice number already in NetSuite → reject as a duplicate · from INV-1042 (resent)", "emp-vendor"),
+    ev("3d", "taught", 3 * DAY + 7 * HOUR, "Ritu Sharma", "Rule taught: over 10k and Sameer is out → hold until he replies · from INV-3307", "emp-vendor"),
+    ev("3e", "taught", 3 * DAY + 6 * HOUR, "Ritu Sharma", "Rule taught: credit note with no open bill → ask before applying it · from CN-12", "emp-vendor"),
+    ev("4", "built", 3 * DAY, "Kushaj Agarwal", "Playbook built for Refund desk from pasted notes", "emp-refund"),
+    ev("5", "run", 2 * DAY + 2 * HOUR, "Handoff", "Practice run on 8 cases", "emp-vendor"),
+    ev("6", "handoff", 2 * DAY, "Ritu Sharma", "AP clerk handed off for a supervised start (simulated)", "emp-vendor"),
+    ev("7", "run", 2 * HOUR, "Handoff", "Practice run on 8 cases", "emp-refund"),
   ];
   return { org: { v: 1, employees, runs, events }, flows };
 }
 
-/** A sample employee's stored first dry run: no answers applied, results from the replay recordings. */
+/** A sample employee's stored first practice run: no answers applied, results from the replay recordings. */
 export function seedFlow(e: Employee): FlowState {
   const sample = e.sample!;
   const results = (seedRuns as unknown as Record<string, Record<string, RunResult>>)[sample] ?? {};
@@ -324,8 +331,8 @@ export function employeeName(pb: Playbook, sample: SampleId | null, existing: Em
             const cased = t.charAt(0).toUpperCase() + t.slice(1);
             return /\b(desk|clerk|team|agent|analyst|coordinator)$/i.test(cased) ? cased : `${cased} desk`;
           })();
-  const n = existing.filter((e) => e.name === base || e.name.startsWith(`${base} · `)).length;
-  return n === 0 ? base : `${base} · ${n + 1}`;
+  const n = existing.filter((e) => e.name === base || e.name.startsWith(`${base} (`)).length;
+  return n === 0 ? base : `${base} (${n + 1})`;
 }
 
 export function newEmployeeId() {
@@ -340,41 +347,62 @@ export function viewResults(f: FlowState): Record<string, RunResult> {
   return Object.fromEntries(Object.entries(f.results).map(([k, r]) => [k, applyTrust(r, f.playbook)]));
 }
 
-export interface EmployeeSummary {
-  rules: number;
-  conflicts: number;
-  /** "5 open questions · 1 conflict" */
-  open: string;
-  casesRun: number;
-  score: number;
-  label: string;
-  /** Short card label: "Not ready" · "Supervised run" · "Ready to hand off" · "Supervised" (handed off). */
-  status: { text: string; tone: "red" | "amber" | "green" };
+/** The one place an employee's status comes from. Plain words, never a percentage. */
+export interface EmployeeStatus {
+  /** Not ready · Ready for a supervised start · Supervised */
+  label: "Not ready" | "Ready for a supervised start" | "Supervised";
+  tone: "red" | "amber" | "green";
   handedOff: boolean;
+  /** What is left before hand-off ("1 conflict · 4 open questions"); empty once supervised or when nothing is left. */
+  left: string;
+}
+export function employeeStatus(e: Pick<Employee, "handedOffAt"> | null, pb: Playbook | null): EmployeeStatus {
+  if (e?.handedOffAt) return { label: "Supervised", tone: "green", handedOff: true, left: "" };
+  const label = statusWord(pb ? readiness(pb).label : "Not ready");
+  return { label, tone: label === "Not ready" ? "red" : "amber", handedOff: false, left: pb ? leftLabel(pb) : "" };
 }
 
-export function summarize(e: Employee, f: FlowState): EmployeeSummary {
+/** Example systems named in the seed data. Nothing is connected: the header says "Example". */
+const EXAMPLE_SYSTEMS: Record<SampleId, string[]> = {
+  vendor: ["NetSuite", "Gmail"],
+  refund: ["Zendesk", "Chargebee", "Salesforce", "Slack"],
+};
+export function exampleSystems(e: Employee, pb: Playbook | null): string[] {
+  if (e.sample) return EXAMPLE_SYSTEMS[e.sample];
+  return (pb?.systems ?? []).map((x) => x.name).slice(0, 4);
+}
+
+export interface EmployeeCardInfo {
+  status: EmployeeStatus;
+  /** "What's next", derived from live state: open conflicts, open questions, a pending trust suggestion. */
+  next: string;
+  /** Where the whole card goes: the tab that has the next thing to do. */
+  href: string;
+}
+
+export function cardInfo(e: Employee, f: FlowState): EmployeeCardInfo {
   const pb = f.playbook;
-  const r = pb ? readiness(pb) : { score: 0, label: "Not ready" };
-  const conflicts = pb ? questionCounts(pb).conflicts : 0;
-  const handedOff = !!e.handedOffAt;
-  const status = handedOff
-    ? { text: "Supervised", tone: "green" as const }
-    : r.label === "Not ready"
-      ? { text: "Not ready", tone: "red" as const }
-      : r.label === "Ready to hand off"
-        ? { text: "Ready to hand off", tone: "green" as const }
-        : { text: "Supervised", tone: "amber" as const };
-  return {
-    rules: pb?.rules.length ?? 0,
-    conflicts,
-    open: pb ? openLabel(pb) : "",
-    casesRun: f.shown.length,
-    score: r.score,
-    label: r.label,
-    status,
-    handedOff,
-  };
+  const status = employeeStatus(e, pb);
+  const base = `/employee/${e.id}`;
+  if (status.handedOff) {
+    const g = suggestionsFor(e, pb)[0];
+    return {
+      status,
+      next: g
+        ? g.to === "do"
+          ? `Suggestion: let it ${g.short} on its own.`
+          : `Suggestion: let it prepare ${g.short} as a draft.`
+        : "No suggestions yet. It's earning trust one action at a time.",
+      href: `${base}?tab=trust`,
+    };
+  }
+  const q = pb ? questionCounts(pb) : { open: 0, conflicts: 0 };
+  const next = q.conflicts
+    ? `${q.conflicts} ${q.conflicts === 1 ? "conflict" : "conflicts"} to resolve before hand-off.`
+    : q.open
+      ? `${q.open} open ${q.open === 1 ? "question" : "questions"} to answer before hand-off.`
+      : "Ready to hand off. Run practice, then start supervised.";
+  return { status, next, href: `${base}?tab=practice` };
 }
 
 export interface InboxItem {
@@ -390,7 +418,7 @@ export interface InboxItem {
   href: string;
 }
 
-/** Every Needs you and Draft for you case across employees, from their real dry runs. */
+/** Every Needs you and Draft for you case across employees, from their practice runs. */
 export function inboxItems(org: Org, flows: Record<string, FlowState>): InboxItem[] {
   const items: InboxItem[] = [];
   for (const e of org.employees) {
@@ -413,7 +441,7 @@ export function inboxItems(org: Org, flows: Record<string, FlowState>): InboxIte
         reason:
           r.status === "draft"
             ? (r.draft?.action ?? r.summary)
-            : (r.escalation?.question ?? r.waitingOn ?? r.summary),
+            : addressedToMe(r.escalation?.question ?? r.waitingOn ?? r.summary, f.playbook?.owner.name),
         at: lastRun?.at ?? e.updatedAt,
       });
     }
@@ -452,11 +480,8 @@ export function ago(ts: number, now = Date.now()): string {
 }
 const startOfDay = (t: number) => new Date(new Date(t).toDateString()).getTime();
 
-export function dateLabel(ts: number): string {
-  return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 export function dateTimeLabel(ts: number): string {
-  return `${dateLabel(ts)}, ${new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  return `${new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
 function suggestionItem(e: Employee, g: Suggestion): InboxItem {
@@ -471,4 +496,30 @@ function suggestionItem(e: Employee, g: Suggestion): InboxItem {
     at: e.handedOffAt ?? e.updatedAt,
     href: `/employee/${e.id}?tab=trust`,
   };
+}
+
+/** Questions are written to the playbook's owner ("Ritu, how should I handle…"); in the Inbox they're for the signed-in user. */
+function addressedToMe(text: string, owner?: string): string {
+  const first = owner?.split(/\s+/)[0];
+  if (!first) return text;
+  const stripped = text.replace(new RegExp("^" + first.replace(/[^\w]/g, "") + ",\\s+", "i"), "");
+  return stripped === text ? text : stripped.charAt(0).toUpperCase() + stripped.slice(1);
+}
+
+/** One selector for every "needs you" number: the Overview headline, the sidebar badge, the Inbox tabs and the breakdown. */
+export function attentionSummary(items: InboxItem[]) {
+  const needs = items.filter((i) => i.status === "needs_you").length;
+  const drafts = items.filter((i) => i.status === "draft").length;
+  const suggestions = items.filter((i) => i.status === "suggestion").length;
+  return { total: needs + drafts + suggestions, needs, drafts, suggestions };
+}
+
+/** This employee's Activity entries, newest first (shown as "History" on its Trust tab). */
+export function historyFor(org: Org, employeeId: string): ActivityEvent[] {
+  return org.events.filter((x) => x.employeeId === employeeId).sort((a, b) => b.at - a.at);
+}
+
+/** Practice runs before the current one: summary rows only, never openable. */
+export function earlierRuns(org: Org, employeeId: string, currentRunId?: string | null): RunRecord[] {
+  return org.runs.filter((r) => r.employeeId === employeeId && r.id !== currentRunId).sort((a, b) => b.at - a.at);
 }

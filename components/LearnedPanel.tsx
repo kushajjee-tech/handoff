@@ -1,7 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
-import { INFO, InfoTip } from "./InfoTip";
 
 export interface LearnedItem {
   key: string;
@@ -12,7 +11,7 @@ export interface LearnedItem {
   state: "new" | "kept";
 }
 
-/** "What I learned from this run": the playbook grows from real work. */
+/** "What I learned": the playbook grows from real work. */
 export function LearnedPanel({
   items,
   rules,
@@ -38,7 +37,6 @@ export function LearnedPanel({
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="flex items-center gap-2 font-medium">
           <Sparkles className="h-4 w-4 text-accent" /> What I learned from this run
-          <InfoTip text={INFO.learned} label="What is this?" align="left" />
         </h2>
         <span className="text-sm text-muted">
           Playbook:{" "}
@@ -68,7 +66,7 @@ export function LearnedPanel({
               <span className="min-w-0 flex-1 text-[0.9375rem]">
                 <span className="mr-1.5 font-semibold text-accent">+</span>
                 <span className="font-medium">{it.when}</span> <span className="text-faint">→</span> {it.then}
-                <span className="ml-2 text-xs text-faint">from {it.from}</span>
+                <span className="ml-3 inline-block text-xs whitespace-nowrap text-faint">from {it.from}</span>
               </span>
               {it.state === "kept" ? (
                 <span className="flex items-center gap-2">

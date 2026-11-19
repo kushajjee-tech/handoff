@@ -56,7 +56,7 @@ export function DraftBox({ r, onApprove }: { r: RunResult; onApprove: (body: str
           {editing ? "Done editing" : "Edit"}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-muted">Nothing is sent for real in a dry run.</p>
+      <p className="mt-2 text-xs text-muted">Nothing is sent for real in practice.</p>
     </div>
   );
 }

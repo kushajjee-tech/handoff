@@ -17,6 +17,8 @@ export interface ActionRecord {
   lastMistake?: string;
   /** "scheduled 20 payments": how the suggestion describes the track record. */
   phrase?: string;
+  /** "schedule payments": the action in a few words, for "let it … on its own". */
+  short?: string;
   /** "Not yet" was pressed: ask again after SNOOZE_CASES more cases. */
   snoozed?: boolean;
   /** Seeded history, not real cases. */
@@ -47,6 +49,8 @@ export interface Suggestion {
   from: Trust;
   to: Trust;
   text: string;
+  /** The action in a few words ("schedule payments"). */
+  short: string;
 }
 
 /** Actions that have earned a move up a level and haven't been snoozed. */
@@ -65,6 +69,7 @@ export function suggestionsFor(e: Employee, pb: Playbook | null): Suggestion[] {
       action: t.action,
       from: t.level,
       to,
+      short: rec.short ?? t.action.charAt(0).toLowerCase() + t.action.slice(1),
       text:
         to === "do"
           ? `${e.name} ${did} in a row with no edits. Let it do this on its own?`

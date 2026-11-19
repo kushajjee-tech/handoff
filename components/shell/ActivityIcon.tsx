@@ -1,4 +1,4 @@
-import { BookOpen, CheckCircle2, GraduationCap, Hand, MessageSquareReply, Play, Plug, Sparkles, TrendingUp, UserPlus } from "lucide-react";
+import { BookOpen, CheckCircle2, GraduationCap, Hand, MessageSquareReply, Play, Sparkles, TrendingUp } from "lucide-react";
 import type { ActivityEvent } from "@/lib/org";
 
 const MAP: Record<ActivityEvent["kind"], { Icon: React.ComponentType<{ className?: string }>; cls: string }> = {
@@ -9,9 +9,7 @@ const MAP: Record<ActivityEvent["kind"], { Icon: React.ComponentType<{ className
   approved: { Icon: CheckCircle2, cls: "bg-emerald-50 text-emerald-700" },
   run: { Icon: Play, cls: "bg-gray-100 text-gray-600" },
   handoff: { Icon: Hand, cls: "bg-emerald-50 text-emerald-700" },
-  connected: { Icon: Plug, cls: "bg-amber-50 text-amber-700" },
   trust: { Icon: TrendingUp, cls: "bg-blue-50 text-blue-700" },
-  created: { Icon: UserPlus, cls: "bg-gray-100 text-gray-600" },
 };
 
 export function ActivityIcon({ kind }: { kind: ActivityEvent["kind"] }) {

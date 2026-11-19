@@ -6,64 +6,25 @@ import { chipLabel, type Playbook } from "@/lib/types";
 import type { MissingChip } from "@/lib/readiness";
 import { Button } from "./ui";
 import { GuessNote } from "./TeachBox";
-import { INFO, InfoTip } from "./InfoTip";
 
 type Question = Playbook["questions"][number];
 
-/* ---------- Readiness ring ---------- */
+/* ---------- Also to confirm ---------- */
 
-export function ReadinessCard({
-  score,
-  label,
-  missing,
-  onChip,
-}: {
-  score: number;
-  /** Honest readiness label, shown first. */
-  label: string;
-  missing: MissingChip[];
-  onChip: (chip: MissingChip) => void;
-}) {
-  const shown = useCountUp(score);
-  const r = 22;
-  const c = 2 * Math.PI * r;
-
+/**
+ * Missing items that no open question covers (an unsure rule, an empty section). The status and the
+ * counts live in the page header; the questions panel lists everything else, so nothing repeats here.
+ */
+export function ReadinessCard({ missing, onChip }: { missing: MissingChip[]; onChip: (chip: MissingChip) => void }) {
+  if (missing.length === 0) return null;
   return (
     <div className="rounded-xl border border-line p-4">
-      <div className="flex items-center gap-4">
-        <svg width="56" height="56" viewBox="0 0 56 56" className="shrink-0 -rotate-90" aria-hidden>
-          <circle cx="28" cy="28" r={r} fill="none" stroke="#E5E7EB" strokeWidth="5" />
-          <circle
-            cx="28"
-            cy="28"
-            r={r}
-            fill="none"
-            stroke="#0F766E"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - shown / 100)}
-          />
-        </svg>
-        <div>
-          <div
-            className={`text-lg leading-tight font-semibold ${
-              label === "Not ready" ? "text-red-700" : label === "Ready to hand off" ? "text-emerald-700" : "text-blue-700"
-            }`}
-          >
-            {label} <InfoTip text={INFO.readiness} label="What is readiness?" align="right" />
-          </div>
-          <div className="mt-0.5 text-sm text-muted tabular-nums">{Math.round(shown)}% ready</div>
-        </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-0.5 text-sm text-muted">Also to confirm:</span>
+        {missing.map((m) => (
+          <MissingButton key={m.label} m={m} onChip={onChip} />
+        ))}
       </div>
-      {missing.length > 0 && (
-        <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-sm text-muted">Missing:</span>
-          {missing.map((m) => (
-            <MissingButton key={m.label} m={m} onChip={onChip} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -141,13 +102,12 @@ export function QuestionsPanel({
   const anyBusy = busy.size > 0;
 
   return (
-    <div data-tour="questions" className="rounded-xl border border-line">
+    <div className="rounded-xl border border-line">
       <div className="flex items-start gap-2.5 border-b border-line px-4 py-3.5">
         <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-        <InfoTip text={INFO.questions} label="Why these questions?" align="left" className="order-last mt-0.5" />
         <div className="min-w-0 flex-1 font-medium">
           {open.length > 0
-            ? `${countWord(open.length)} ${open.length === 1 ? "thing" : "things"} I'm not sure about`
+            ? `${countWord(open.length)} open ${open.length === 1 ? "question" : "questions"}`
             : missing.length === 0
               ? "That's everything I needed."
               : `${countWord(missing.length)} ${missing.length === 1 ? "thing" : "things"} left:`}

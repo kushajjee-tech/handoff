@@ -16,14 +16,17 @@ import { LogDrawer } from "@/components/LogDrawer";
 import { TeachBox } from "@/components/TeachBox";
 import { Toast, type ToastMsg } from "@/components/Toast";
 import { ExportButtons } from "@/components/ExportButtons";
-import { Tour, type TourStage } from "@/components/Tour";
 import { questionCounts, readiness, type MissingChip } from "@/lib/readiness";
 import { applyTrust } from "@/lib/trustApply";
 import { SAMPLES, sampleOf, type SampleId } from "@/lib/sample";
 import type { Answer, Case, Playbook, RunResult } from "@/lib/types";
 import {
   SAMPLE_CASES,
+  earlierRuns,
   employeeName,
+  employeeStatus,
+  exampleSystems,
+  historyFor,
   initialFlow,
   logEvent,
   mutateOrg,
@@ -38,6 +41,8 @@ import {
   type FlowState,
   type Phase,
 } from "@/lib/org";
+import { EarlierRuns } from "@/components/EarlierRuns";
+import { useOrg } from "@/lib/useOrg";
 import { LearnedPanel, type LearnedItem } from "@/components/LearnedPanel";
 import { DraftBox } from "@/components/DraftBox";
 
@@ -72,8 +77,9 @@ async function postJSON<T>(url: string, body: unknown, timeoutMs = 32_000): Prom
   }
 }
 
-export function EmployeeFlow({ routeId }: { routeId: string }) {
+export function EmployeeFlow({ routeId, variant = "page" }: { routeId: string; variant?: "page" | "home" }) {
   const router = useRouter();
+  const snap = useOrg();
   const [loaded, setLoaded] = useState(false);
   /** The employee this flow belongs to; null while a new job is still being explained. */
   const [empId, setEmpId] = useState<string | null>(routeId === DRAFT_ID ? null : routeId);
@@ -81,7 +87,9 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
   const [missing, setMissing] = useState(false);
   const runId = useRef<string | null>(null);
   const deepLink = useRef<URLSearchParams | null>(null);
-  /** Supervised employees get a Trust tab next to the playbook / dry run. */
+  /** The Practice tab of an employee that has not practised yet: an explanation and one button, not a surprise run. */
+  const [practiceEmpty, setPracticeEmpty] = useState(false);
+  /** Supervised employees get a Trust tab next to Practice and Playbook; "flow" is the Practice/Playbook side. */
   const [tab, setTab] = useState<"flow" | "trust">("flow");
   const [phase, setPhase] = useState<Phase>("explain");
   const [reached, setReached] = useState<StepKey>(1);
@@ -97,8 +105,6 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
   const [applyError, setApplyError] = useState<{ answers: Answer[] } | null>(null);
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const [focusRule, setFocusRule] = useState<{ id: string; n: number } | null>(null);
-  /** Bumped by the header "?" and the landing button: replays the tour from the current screen. */
-  const [tourReplay, setTourReplay] = useState(0);
   const [results, setResults] = useState<Record<string, RunResult>>({});
   const [shown, setShown] = useState<string[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
@@ -135,6 +141,12 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
     }
     setEmp(e);
     const s: FlowState | null = readFlow(e ? e.id : DRAFT_ID) ?? (e ? initialFlow(e) : null);
+    if (variant === "home") {
+      // Home is only the start box: it keeps the unfinished text and nothing else.
+      setText(s?.text ?? "");
+      setLoaded(true);
+      return;
+    }
     if (s) {
       setText(s.text ?? "");
       setPlaybook(s.playbook ?? null);
@@ -147,20 +159,21 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       runId.current = s.runId ?? null;
       setPhase(s.phase === "building" ? "explain" : (s.phase ?? "explain"));
     }
-    // Deep links: ?step=playbook|dryrun, ?case=<id> (open that case's drawer), ?tour=1.
+    // Deep links: ?tab=practice|playbook|trust, ?step=playbook|dryrun, ?case=<id> (open that case's drawer).
     try {
       // Read the deep link once: dev StrictMode runs this effect twice and the first run clears the URL.
       if (!deepLink.current) deepLink.current = new URLSearchParams(window.location.search);
       const q = deepLink.current;
       const step = q.get("step");
       const hasRun = Object.keys(s?.results ?? {}).length > 0;
-      if (step === "playbook" && s?.playbook) setPhase("playbook");
-      if ((step === "dryrun" || q.get("case")) && s?.playbook && hasRun) {
+      const t = q.get("tab");
+      if ((step === "playbook" || t === "playbook") && s?.playbook) setPhase("playbook");
+      if ((step === "dryrun" || t === "practice" || q.get("case")) && s?.playbook && hasRun) {
         setPhase("dryrun");
         if (q.get("case")) setDrawer(q.get("case"));
       }
-      if (q.get("tab") === "trust" && e?.handedOffAt) setTab("trust");
-      if (q.get("tour")) setTourReplay((n) => n + 1);
+      // Supervised employees open on Trust, unless a link asks for Practice or Playbook.
+      if (e?.handedOffAt) setTab(t === "practice" || t === "playbook" || step || q.get("case") ? "flow" : "trust");
       if (q.toString()) window.history.replaceState(null, "", window.location.pathname);
     } catch {}
     setLoaded(true);
@@ -168,6 +181,11 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
 
   useEffect(() => {
     if (!loaded || missing) return;
+    if (variant === "home") {
+      // Keep only the unfinished text between visits.
+      writeFlow(DRAFT_ID, { phase: "explain", reached: 1, text, playbook: null, sample: null, replay: false, results: {}, shown: [], ownCases: [], runId: null });
+      return;
+    }
     const state: FlowState = {
       phase,
       reached,
@@ -181,14 +199,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       runId: runId.current,
     };
     writeFlow(empId ?? DRAFT_ID, state);
-  }, [loaded, missing, empId, phase, reached, text, playbook, sample, replay, results, shown, ownCases]);
-
-  // "Help & tour" in the sidebar replays the tour from whatever screen this is.
-  useEffect(() => {
-    const onTour = () => setTourReplay((n) => n + 1);
-    window.addEventListener("handoff:tour", onTour);
-    return () => window.removeEventListener("handoff:tour", onTour);
-  }, []);
+  }, [loaded, missing, variant, empId, phase, reached, text, playbook, sample, replay, results, shown, ownCases]);
 
   // Edits to the playbook bump "last updated" (not the first load).
   const lastPlaybook = useRef<Playbook | null | undefined>(undefined);
@@ -206,6 +217,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
 
   const go = (p: Phase) => {
+    setPracticeEmpty(false);
     setPhase(p);
     setReached((r) => Math.max(r, stepOf(p)) as StepKey);
     window.scrollTo({ top: 0 });
@@ -251,12 +263,36 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
     const briefing = SAMPLES[id].briefing;
     setText(briefing);
     setNotice(null);
-    later(() => startBuild(briefing), 800);
+    startBuild(briefing); // a sample fills the box and starts building at once
   };
 
   const onBuilt = useCallback(() => {
     if (!pending) return;
     const L = live.current; // the progress screen may call an older copy of this function
+    if (variant === "home") {
+      // Home only starts the build: create the employee, store its first state, and open it.
+      const org0 = readOrg();
+      const at = Date.now();
+      const id0 = newEmployeeId();
+      const e0: Employee = {
+        id: id0,
+        name: employeeName(pending, L.sample, org0.employees),
+        job: pending.job.name,
+        sample: L.sample,
+        briefing: L.text,
+        author: "Kushaj Agarwal",
+        createdAt: at,
+        updatedAt: at,
+        startPlaybook: pending,
+        replay: L.replay,
+      };
+      mutateOrg((o) => ({ ...o, employees: [e0, ...o.employees] }));
+      writeFlow(id0, { phase: "playbook", reached: 2, text: L.text, playbook: pending, sample: L.sample, replay: L.replay, results: {}, shown: [], ownCases: [], runId: null });
+      logEvent("built", `Playbook built for ${e0.name} from pasted notes`, id0);
+      removeFlow(DRAFT_ID);
+      router.push(`/employee/${id0}`);
+      return;
+    }
     setPlaybook(pending);
     setPending(null);
     setOwnCases([]); // a new playbook gets new test cases
@@ -320,7 +356,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       if (id !== run.current) return;
       showChange(res.playbook, res.changedIds);
       if (live.current.empId)
-        logEvent("answered", `${answers.length === 1 ? "Answer" : `${answers.length} answers`} applied · ${live.current.emp?.name ?? "playbook"} updated`, live.current.empId);
+        logEvent("answered", `${answers.length === 1 ? "Answer" : `${answers.length} answers`} applied to the playbook`, live.current.empId);
     } catch {
       if (id === run.current) setApplyError({ answers });
     } finally {
@@ -328,7 +364,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
     }
   };
 
-  /* ---------- Dry run ---------- */
+  /* ---------- Practice ---------- */
 
   // Samples have fixture cases (6 + 2 curveballs); your own notes get 6 generated ones.
   const fixtureCases = sample !== null;
@@ -385,7 +421,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
     runId.current = `run-${Date.now()}`;
     if (empId) {
       upsertRun({ id: runId.current, employeeId: empId, at: Date.now(), total: cases.length || 8, done: 0, waiting: 0, draft: 0, needs: 0, learned: 0 });
-      logEvent("run", `Dry run on ${cases.length || 6} cases · ${emp?.name ?? "employee"}`, empId);
+      logEvent("run", `Practice run on ${cases.length || 6} cases`, empId);
     }
     go("dryrun");
 
@@ -441,7 +477,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       taughtIds.current = res.changedIds;
       setDrawer(null);
       if (!res.refused && empId)
-        logEvent(kind === "keep" ? "kept" : "taught", `${kind === "keep" ? "Learned rule kept" : "Rule taught"} on ${c.title} · ${emp?.name ?? "employee"}`, empId);
+        logEvent(kind === "keep" ? "kept" : "taught", `${kind === "keep" ? "Learned rule kept" : "Rule taught"}: ${answer.length > 100 ? `${answer.slice(0, 97)}…` : answer} · from ${c.title}`, empId);
       if (kind === "keep") {
         undoKeep.current[`case:${caseId}`] = before;
         keptRuleIds.current.push(...res.changedIds);
@@ -505,7 +541,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
 
   /* ---------- Drafts and what I learned ---------- */
 
-  // Approving a draft finishes the case (nothing is sent for real in a dry run).
+  // Approving a draft finishes the case (nothing is sent for real in practice).
   const approveDraft = (caseId: string, body: string) => {
     const r = viewResults[caseId];
     if (!r?.draft) return;
@@ -601,7 +637,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
     setLearnedState((s) => ({ ...s, [key]: "dropped" }));
   };
 
-  // Keep this dry run's row in "Runs" current: counts change as cards land, drafts get approved, rules are taught.
+  // Keep this practice run's row current: counts change as cards land, drafts get approved, rules are taught.
   const learnedCount = Math.max(playbook?.rules.filter((r) => r.source === "taught").length ?? 0, playbook?.taught?.length ?? 0);
   const runSig =
     Object.entries(viewResults)
@@ -656,6 +692,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
   // Step ④: a simulated hand-off. Nothing goes live; the employee card shows "Supervised".
   const handOff = () => {
     if (!empId) return;
+    setTab("flow");
     if (!emp?.handedOffAt) {
       const at = Date.now();
       touchEmployee(empId, { handedOffAt: at });
@@ -807,8 +844,59 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       </div>
     );
 
+  // Home hosts just the start box (and, once the build finishes, opens the new employee).
+  if (variant === "home") {
+    return (
+      <>
+        <ExplainStep
+          variant="home"
+          text={text}
+          onText={(t) => {
+            setText(t);
+            if (notice) setNotice(null);
+          }}
+          building={phase === "building"}
+          dataReady={pending !== null}
+          onBuild={() => startBuild(text)}
+          onSample={onSample}
+          onBuilt={onBuilt}
+          notice={notice}
+        />
+        <Toast msg={toast} onDone={hideToast} />
+      </>
+    );
+  }
+
   const supervised = !!emp?.handedOffAt;
+  const status = employeeStatus(emp, playbook);
   const showTrust = supervised && tab === "trust" && !!playbook && !!emp;
+  const org = snap?.org;
+  const showTabs = !!emp && !!playbook && phase !== "explain" && phase !== "building";
+  const tabs: { key: "practice" | "playbook" | "trust"; label: string; active: boolean; go: () => void }[] = [
+    {
+      key: "practice",
+      label: "Practice",
+      active: !showTrust && (phase === "dryrun" || practiceEmpty),
+      go: () => {
+        setTab("flow");
+        if (phase === "dryrun") return;
+        if (shown.length === 0 && Object.keys(results).length === 0) {
+          setPracticeEmpty(true);
+          window.scrollTo({ top: 0 });
+        } else go("dryrun");
+      },
+    },
+    {
+      key: "playbook",
+      label: "Playbook",
+      active: !showTrust && phase === "playbook" && !practiceEmpty,
+      go: () => {
+        setTab("flow");
+        go("playbook");
+      },
+    },
+    ...(supervised ? [{ key: "trust" as const, label: "Trust", active: showTrust, go: () => setTab("trust") }] : []),
+  ];
 
   const runDone = cases.length > 0 && cases.every((c) => shown.includes(c.id)) && rerunning.length === 0 && failed.length === 0;
 
@@ -821,39 +909,41 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
         onReset={reset}
         title={emp?.name ?? "New AI employee"}
         subtitle={emp?.job}
-        hideSteps={showTrust}
+        hideSteps={supervised}
+        status={playbook ? { label: status.label, tone: status.tone, left: status.left } : undefined}
+        handedOff={status.handedOff}
+        systems={emp ? exampleSystems(emp, playbook) : undefined}
         showReset={reached > 1 || text.length > 0}
-        note={
-          replay && phase !== "explain" ? "Sample is a replay of a real run · try your own notes to see it live." : null
-        }
       />
 
-      {supervised && (
+      {showTabs && (
         <div role="tablist" className="mx-auto flex max-w-[1200px] gap-1 border-b border-line px-6">
-          {(
-            [
-              ["flow", "Playbook & dry run"],
-              ["trust", "Trust"],
-            ] as const
-          ).map(([k, label]) => (
+          {tabs.map((t) => (
             <button
-              key={k}
+              key={t.key}
               type="button"
               role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
+              aria-selected={t.active}
+              onClick={t.go}
               className={`-mb-px h-11 border-b-2 px-3 text-[0.9375rem] transition-colors ${
-                tab === k ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+                t.active ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"
               }`}
             >
-              {label}
+              {t.label}
             </button>
           ))}
         </div>
       )}
 
       {showTrust && playbook && emp && (
-        <TrustTab employee={emp} playbook={playbook} flash={flash} onPromote={promoteAction} onSnooze={snoozeAction} />
+        <TrustTab
+          employee={emp}
+          playbook={playbook}
+          flash={flash}
+          history={org ? historyFor(org, emp.id) : []}
+          onPromote={promoteAction}
+          onSnooze={snoozeAction}
+        />
       )}
 
       {!showTrust && (
@@ -871,19 +961,34 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
           onSample={onSample}
           onBuilt={onBuilt}
           notice={notice}
-          onTour={() => setTourReplay((n) => n + 1)}
         />
+      )}
+
+      {phase === "playbook" && playbook && practiceEmpty && (
+        <section className="mx-auto max-w-[640px] px-6 pt-16 pb-24 text-center">
+          <h2 className="text-2xl font-semibold tracking-tight">No practice run yet</h2>
+          <p className="mt-2 text-muted">
+            Practice runs your playbook on {sample ? SAMPLE_CASES[sample].length : 6} realistic cases, including surprises, so you can see what it will and won&apos;t do
+            alone. Nothing touches real systems.
+          </p>
+          <Button size="lg" className="mt-6" disabled={busy.size > 0} onClick={startDryRun}>
+            Run practice on {sample ? SAMPLE_CASES[sample].length : 6} cases <ArrowRight className="h-4 w-4" />
+          </Button>
+        </section>
       )}
 
       {phase === "playbook" &&
         playbook &&
+        !practiceEmpty &&
         (() => {
-          const { score, label, missing } = readiness(playbook);
+          const { score, missing } = readiness(playbook);
           const open = playbook.questions.filter((q) => !q.answered);
           return (
             <PlaybookView
               playbook={playbook}
               exportSlot={<ExportButtons playbook={playbook} onCopied={onCopied} />}
+              briefing={emp?.briefing || text}
+              hideCta={supervised}
               onChange={showChange}
               flash={flash}
               onDryRun={startDryRun}
@@ -892,18 +997,13 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
               ctaPrimary={open.length === 0}
               ctaBusy={busy.size > 0}
               ctaNote={
-                label === "Not ready" || score < 70
+                status.label === "Not ready" || score < 70
                   ? "You can run it now. I'll just ask more questions during the run."
                   : undefined
               }
               aside={
                 <div className="space-y-4">
-                  <ReadinessCard
-                    score={score}
-                    label={label}
-                    missing={missing}
-                    onChip={onMissingChip}
-                  />
+                  {!supervised && open.length > 0 && <ReadinessCard missing={missing.filter((m) => !m.questionId)} onChip={onMissingChip} />}
                   <QuestionsPanel
                     missing={missing}
                     onChip={onMissingChip}
@@ -928,6 +1028,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
             cases={cases}
             preparing={cases.length === 0 ? (casesState === "idle" ? "writing" : casesState) : null}
             onRetryCases={startDryRun}
+            caption={replay && sample ? "Recorded sample run · try your own notes to see it live" : undefined}
             exportSlot={playbook && <ExportButtons playbook={playbook} onCopied={onCopied} />}
             learnedSlot={
               playbook && (
@@ -951,13 +1052,13 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
             }}
             onRetry={retryCase}
             rerunning={rerunning}
-            score={playbook ? readiness(playbook).score : 0}
-            label={playbook ? readiness(playbook).label : ""}
+            history={supervised}
           />
+          {emp && org && <EarlierRuns runs={earlierRuns(org, emp.id, runId.current)} />}
         </div>
       )}
 
-      {phase === "dryrun" && runDone && empId && (
+      {phase === "dryrun" && runDone && empId && !supervised && (
         <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
           <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
             <p className="text-center text-sm text-muted">
@@ -977,7 +1078,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
       )}
 
       {phase === "handoff" && playbook && !gate && (
-        <HandoffSummary name={emp?.name ?? "This employee"} playbook={playbook} cases={cases.length} />
+        <HandoffSummary name={emp?.name ?? "This employee"} playbook={playbook} cases={cases.length} onOpenTrust={() => setTab("trust")} />
       )}
       {phase === "handoff" && gate && (
         <section className="mx-auto max-w-[640px] px-6 pt-14 pb-24">
@@ -1029,22 +1130,6 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
 
       <Toast msg={toast} onDone={hideToast} />
 
-      <Tour
-        replay={tourReplay}
-        onNext={(st) => {
-          // The tour is one 5-step walk: after the landing steps, show the playbook; after those, the dry run.
-          if (st === "landing") {
-            if (playbook) go("playbook");
-            else router.push("/employee/emp-refund?step=playbook");
-          } else if (st === "playbook" && sample && playbook) startDryRun();
-        }}
-        stage={
-          ((!showTrust && phase === "explain" && !pending && "landing") ||
-            (!showTrust && phase === "playbook" && playbook && "playbook") ||
-            (!showTrust && phase === "dryrun" && cases.length > 0 && "dryrun") ||
-            null) as TourStage | null
-        }
-      />
     </div>
   );
 }
