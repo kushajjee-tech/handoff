@@ -1,0 +1,218 @@
+{
+  "q2": {
+    "answer": "Churn risk means the account is flagged at-risk in Salesforce, or Rohan has confirmed it in writing.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r3",
+          "when": "Enterprise account at churn risk (flagged at-risk in Salesforce, or Rohan has confirmed it in writing) asks for a refund",
+          "then": "Don't block the refund; do it and tell finance after",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q2",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 3893
+  },
+  "q5": {
+    "answer": "Prorate the unused days of the current billing period, as decided by Meera.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r6",
+          "when": "Customer downgrades mid-cycle and wants partial refund",
+          "then": "Prorate the unused days of the current billing period",
+          "voiceId": "v1",
+          "firm": true,
+          "fromQuestionId": "q5",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 4503
+  },
+  "q4": {
+    "answer": "Never refund setup or implementation fees.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r5",
+          "when": "Setup or implementation fee refund precedent",
+          "then": "Never refund setup or implementation fees",
+          "firm": true,
+          "fromQuestionId": "q4",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 4909
+  },
+  "q3": {
+    "answer": "Refunds above $5k go to the CFO only; if unavailable, hold the request and tell the requester.",
+    "patch": {
+      "path": [
+        {
+          "id": "s7",
+          "title": "Get CFO approval for refunds over $5k",
+          "detail": "Refunds above $5k go to the CFO only, and nothing is issued until the CFO approves. If the CFO is unavailable, hold the request and tell the requester.",
+          "type": "wait",
+          "onlyWhen": "refund is above $5k",
+          "waitsFor": {
+            "personId": "p3",
+            "typical": ""
+          },
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r7",
+          "when": "Refund amount above $5k",
+          "then": "Goes to the CFO only for approval before anything is issued. If the CFO is unavailable, hold the request and tell the requester.",
+          "firm": true,
+          "fromQuestionId": "q3",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5165
+  },
+  "q1": {
+    "answer": "Meera's 30-day rule stands; churn-risk refunds after 30 days go to the CFO, not processed by you.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r1",
+          "when": "Refund request within 30 days of invoice",
+          "then": "Refund only within 30 days of invoice; after that, enterprise churn-risk accounts go to the CFO, and everyone else is declined",
+          "voiceId": "v1",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        },
+        {
+          "id": "r3",
+          "when": "Enterprise account at churn risk asks for a refund",
+          "then": "Within 30 days of invoice, don't block the refund; do it and tell finance after. After 30 days, send it to the CFO for approval; you do not process it",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 6041
+  },
+  "__all": {
+    "answer": "(all suggestions)",
+    "patch": {
+      "path": [
+        {
+          "id": "s7",
+          "title": "Get CFO approval for large and churn-risk refunds",
+          "detail": "Refunds above $5k, and enterprise churn-risk refunds after 30 days, need the CFO's approval before anything is issued. If the CFO is unavailable, hold the request and tell the requester.",
+          "type": "wait",
+          "onlyWhen": "refund is above $5k, or is an enterprise churn-risk refund after 30 days",
+          "waitsFor": {
+            "personId": "p3",
+            "typical": ""
+          },
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "when": "Refund request at any time after invoice",
+          "then": "Refunds only within 30 days of invoice, no exceptions. Enterprise churn-risk refunds after 30 days go to the CFO, not processed by us.",
+          "voiceId": "v1",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        },
+        {
+          "id": "r3",
+          "when": "Enterprise account at churn risk (flagged at-risk in Salesforce, or Rohan has confirmed in writing) asks for a refund after 30 days",
+          "then": "Send it to the CFO for approval; do not process it yourself.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        },
+        {
+          "id": "r5",
+          "when": "Setup or implementation fee refund requested, including any past precedent",
+          "then": "Never refund setup or implementation fees.",
+          "firm": true,
+          "fromQuestionId": "q4",
+          "source": "answered"
+        },
+        {
+          "id": "r6",
+          "when": "Customer downgrades mid-cycle and wants partial refund",
+          "then": "Prorate the unused days of the current billing period.",
+          "firm": true,
+          "fromQuestionId": "q5",
+          "source": "answered"
+        },
+        {
+          "id": "r7",
+          "when": "Refund amount above $5k",
+          "then": "Needs CFO approval before it goes out; if the CFO is unavailable, hold the request and tell the requester.",
+          "firm": true,
+          "fromQuestionId": "q3",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 16382
+  }
+}

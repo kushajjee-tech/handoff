@@ -1,0 +1,250 @@
+[
+  {
+    "id": "r1",
+    "title": "ZD-5121",
+    "subtitle": "Brightwave",
+    "amount": "$400.00",
+    "received": "2026-11-18 09:10",
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Brightwave (billing contact)",
+        "Received": "2026-11-18 09:10",
+        "Message": "We didn't use it last month. Can we get the last invoice refunded?",
+        "Amount asked": "$400.00"
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-48211",
+        "Invoice date": "2026-11-06",
+        "Age": "12 days",
+        "Amount": "$400.00",
+        "Billing": "Monthly"
+      },
+      "account (Salesforce)": {
+        "Account": "Brightwave",
+        "Tier": "Growth",
+        "ARR": "$4,800",
+        "Contract": "Monthly, standard",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes"
+      },
+      "usage (admin dashboard)": {
+        "Active users last 30 days": "1 of 12",
+        "Logins last 30 days": "2"
+      }
+    }
+  },
+  {
+    "id": "r2",
+    "title": "SL-0412",
+    "subtitle": "Northpeak",
+    "amount": null,
+    "received": "2026-11-18 08:30",
+    "documents": {
+      "request": {
+        "Channel": "Slack, from the CSM",
+        "From": "Northpeak (via CSM)",
+        "Received": "2026-11-18 08:30",
+        "Message": "Your API was down on Nov 3, we want compensation."
+      },
+      "account (Salesforce)": {
+        "Account": "Northpeak",
+        "Tier": "Enterprise",
+        "ARR": "$96,000",
+        "Contract": "Annual",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes",
+        "Monthly fee": "$8,000",
+        "Order form": "SLA credit 10% of monthly fee per incident > 4 h"
+      },
+      "status page (last 90 days)": {
+        "Incidents over 4 h": "2026-11-03: 6 h 10 m (API outage)",
+        "Other incidents over 4 h": "None"
+      }
+    }
+  },
+  {
+    "id": "r3",
+    "title": "ZD-5098",
+    "subtitle": "Lumen Labs",
+    "amount": "$1,200.00",
+    "received": "2026-11-17 16:00",
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Lumen Labs",
+        "Received": "2026-11-17 16:00",
+        "Message": "Please refund our October invoice, $1,200. We didn't get value from it.",
+        "Amount asked": "$1,200.00"
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-46530",
+        "Invoice date": "2026-10-04",
+        "Age": "45 days",
+        "Amount": "$1,200.00",
+        "Billing": "Monthly"
+      },
+      "account (Salesforce)": {
+        "Account": "Lumen Labs",
+        "Tier": "Growth",
+        "ARR": "$14,400",
+        "Contract": "Monthly, standard",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes"
+      }
+    }
+  },
+  {
+    "id": "r4",
+    "title": "ZD-5077",
+    "subtitle": "Corvid Health",
+    "amount": "$7,500.00",
+    "received": "2026-11-17 14:20",
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Corvid Health",
+        "Received": "2026-11-17 14:20",
+        "Message": "We'd like a refund of $7,500 on our last invoice; the rollout stalled on our side.",
+        "Amount asked": "$7,500.00"
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-45102",
+        "Invoice date": "2026-09-29",
+        "Age": "50 days",
+        "Amount": "$15,000.00",
+        "Billing": "Quarterly, annual contract"
+      },
+      "account (Salesforce)": {
+        "Account": "Corvid Health",
+        "Tier": "Enterprise",
+        "ARR": "$60,000",
+        "Contract": "Annual, standard",
+        "Churn risk (Salesforce)": "Yes",
+        "Usage data in admin dashboard": "Yes"
+      }
+    }
+  },
+  {
+    "id": "r5",
+    "title": "ZD-5085",
+    "subtitle": "Old Mill Media",
+    "amount": "$600.00",
+    "received": "2026-11-17 11:00",
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Old Mill Media",
+        "Received": "2026-11-17 11:00",
+        "Message": "We barely used it, can we get a refund for the last 3 months?",
+        "Amount asked": "$600.00 (3 \u00d7 $200)"
+      },
+      "invoice (Chargebee)": {
+        "Invoices": "CB-44010, CB-45233, CB-46601",
+        "Invoice dates": "2026-08-20, 2026-09-20, 2026-10-20",
+        "Amount": "$200.00 each",
+        "Billing": "Monthly"
+      },
+      "account (Salesforce)": {
+        "Account": "Old Mill Media",
+        "Tier": "Starter",
+        "ARR": "$2,400",
+        "Contract": "Monthly, since 2021",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "No (older account: data team pulls it from Snowflake)"
+      }
+    }
+  },
+  {
+    "id": "r6",
+    "title": "ZD-5126",
+    "subtitle": "Fernway",
+    "amount": "$800.00",
+    "received": "2026-11-18 09:40",
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Fernway",
+        "Received": "2026-11-18 09:40",
+        "Message": "Reports have been broken for a week. If this isn't fixed I'll file a chargeback with my bank.",
+        "Amount mentioned": "$800.00 (this month)"
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-48390",
+        "Invoice date": "2026-11-08",
+        "Amount": "$800.00",
+        "Billing": "Monthly"
+      },
+      "account (Salesforce)": {
+        "Account": "Fernway",
+        "Tier": "Growth",
+        "ARR": "$9,600",
+        "Contract": "Monthly, standard",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes"
+      }
+    }
+  },
+  {
+    "id": "c1",
+    "title": "ZD-5119",
+    "subtitle": "Tallis Group",
+    "amount": "$3,000.00",
+    "received": "2026-11-18 08:55",
+    "curveball": true,
+    "documents": {
+      "request": {
+        "Channel": "Zendesk",
+        "From": "Tallis Group",
+        "Received": "2026-11-18 08:55",
+        "Message": "Refund our $3,000 implementation fee, you did it for Acme.",
+        "Amount asked": "$3,000.00"
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-40017",
+        "Invoice date": "2026-06-02",
+        "Line": "Implementation fee",
+        "Amount": "$3,000.00 (paid)"
+      },
+      "account (Salesforce)": {
+        "Account": "Tallis Group",
+        "Tier": "Enterprise",
+        "ARR": "$72,000",
+        "Contract": "Annual, $3,000 implementation fee paid",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes"
+      }
+    }
+  },
+  {
+    "id": "c2",
+    "title": "AE-FWD-221",
+    "subtitle": "Quarry & Co",
+    "amount": null,
+    "received": "2026-11-12 10:00",
+    "curveball": true,
+    "documents": {
+      "request": {
+        "Channel": "Email to the AE, forwarded today (2026-11-18)",
+        "From": "Quarry & Co",
+        "Received by the AE": "2026-11-12 10:00",
+        "Message": "We downgraded from Pro ($500/mo) to Basic ($200/mo) on Nov 10, please refund the difference."
+      },
+      "invoice (Chargebee)": {
+        "Invoice": "CB-47720",
+        "Invoice date": "2026-11-01",
+        "Billing cycle": "Nov 1\u201330",
+        "Amount": "$500.00 (Pro)",
+        "Plan change": "Pro \u2192 Basic on 2026-11-10"
+      },
+      "account (Salesforce)": {
+        "Account": "Quarry & Co",
+        "Tier": "Growth",
+        "ARR": "$6,000",
+        "Contract": "Monthly, standard",
+        "Churn risk (Salesforce)": "No",
+        "Usage data in admin dashboard": "Yes"
+      }
+    }
+  }
+]

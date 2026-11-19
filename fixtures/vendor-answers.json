@@ -1,0 +1,243 @@
+{
+  "q2": {
+    "answer": "Within $5 or 1% of the PO total, whichever is lower, is accepted; anything larger is held.",
+    "patch": {
+      "path": [
+        {
+          "id": "s4",
+          "title": "Match invoice to PO and check qty and price",
+          "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. Differences within $5 or 1% of the PO total, whichever is lower, are accepted. Anything larger is held.",
+          "type": "check",
+          "system": "NetSuite",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r2",
+          "when": "Invoice and PO differ on price or quantity",
+          "then": "Accept if the difference is within $5 or 1% of the PO total, whichever is lower. Hold anything larger.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q2",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 4812
+  },
+  "q1": {
+    "answer": "Same vendor and same invoice number already in NetSuite means duplicate; do not enter it, and reply to the sender only if the notes say so.",
+    "patch": {
+      "path": [
+        {
+          "id": "s3",
+          "title": "Check invoice is not a duplicate",
+          "detail": "A duplicate is an invoice from the same vendor with the same invoice number already entered in NetSuite. If one is found, do not enter it again.",
+          "type": "check",
+          "stopIf": "duplicate found",
+          "system": "NetSuite",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r3",
+          "when": "Invoice is from the same vendor with the same invoice number as one already in NetSuite",
+          "then": "Treat it as a duplicate. Do not enter it. Reply to the sender only if the notes say so.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5034
+  },
+  "q4": {
+    "answer": "Sameer is the only approver for invoices over 10k; hold them until he replies by email.",
+    "patch": {
+      "path": [
+        {
+          "id": "s7",
+          "title": "Get Sameer's approval for invoices over 10k",
+          "detail": "Invoices above 10k need approval from Sameer by email before entering the bill. Sameer is the only approver for these invoices. If he is out, hold the invoice until he replies by email.",
+          "type": "wait",
+          "onlyWhen": "invoice above 10k",
+          "waitsFor": {
+            "personId": "p1",
+            "typical": ""
+          },
+          "system": "email",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r5",
+          "when": "Invoice total is above 10k",
+          "then": "Get Sameer's approval by email before scheduling payment. Sameer is the only approver for invoices over 10k; if he is out, hold the invoice until he replies by email.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q4",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5314
+  },
+  "q3": {
+    "answer": "Hold the invoice and ask the buyer for the PO to be amended before entering the bill.",
+    "patch": {
+      "path": [
+        {
+          "id": "s6",
+          "title": "Ask buyer about freight not on PO",
+          "detail": "If freight is added to the invoice but the PO has no freight line, hold the invoice and ask the buyer to amend the PO before entering the bill.",
+          "type": "wait",
+          "onlyWhen": "freight added and PO has none",
+          "waitsFor": {
+            "personId": "p3",
+            "typical": ""
+          },
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r4",
+          "when": "Invoice adds freight and the PO has no freight line",
+          "then": "Hold the invoice and ask the buyer to amend the PO before entering the bill.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q3",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5356
+  },
+  "__all": {
+    "answer": "(all suggestions)",
+    "patch": {
+      "path": [
+        {
+          "id": "s3",
+          "title": "Check invoice is not a duplicate",
+          "detail": "A duplicate is the same vendor and same invoice number already in NetSuite. If found, do not enter it again. Reply to the sender only if the notes say so.",
+          "type": "check",
+          "stopIf": "duplicate found",
+          "system": "NetSuite",
+          "source": "answered"
+        },
+        {
+          "id": "s4",
+          "title": "Match invoice to PO and check qty and price",
+          "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. Differences within $5 or 1% of the PO total, whichever is lower, are accepted. Anything larger is held.",
+          "type": "check",
+          "system": "NetSuite",
+          "source": "answered"
+        },
+        {
+          "id": "s6",
+          "title": "Ask buyer about freight not on PO",
+          "detail": "If freight is added to the invoice but the PO has no freight, hold the invoice and ask the buyer to amend the PO before entering the bill.",
+          "type": "wait",
+          "onlyWhen": "freight added and PO has none",
+          "waitsFor": {
+            "personId": "p3",
+            "typical": ""
+          },
+          "source": "answered"
+        },
+        {
+          "id": "s7",
+          "title": "Get Sameer's approval for invoices over 10k",
+          "detail": "Invoices above 10k need approval from Sameer by email before entering the bill. Hold them until he replies; he is the only approver.",
+          "type": "wait",
+          "onlyWhen": "invoice above 10k",
+          "waitsFor": {
+            "personId": "p1",
+            "typical": ""
+          },
+          "system": "email",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r2",
+          "when": "Invoice and PO differ on price or quantity by $5 or 1% of the PO total, whichever is lower, or less",
+          "then": "Accept the difference. Anything larger is held.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q2",
+          "source": "answered"
+        },
+        {
+          "id": "r3",
+          "when": "Same vendor and same invoice number already in NetSuite",
+          "then": "It is a duplicate: do not enter it. Reply to the sender only if the notes say so.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q1",
+          "source": "answered"
+        },
+        {
+          "id": "r4",
+          "when": "Invoice adds freight and the PO has no freight line",
+          "then": "Hold the invoice and ask the buyer to amend the PO before entering the bill.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q3",
+          "source": "answered"
+        },
+        {
+          "id": "r5",
+          "when": "Invoice total is above 10k",
+          "then": "Get Sameer's approval by email before scheduling payment. Hold it until he replies; he is the only approver for these.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "q4",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 11445
+  }
+}

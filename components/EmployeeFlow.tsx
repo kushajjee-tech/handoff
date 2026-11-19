@@ -1,0 +1,932 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Bot } from "lucide-react";
+import { Header, type StepKey } from "@/components/Header";
+import { HandoffSummary } from "@/components/HandoffSummary";
+import { EmptyState } from "@/components/shell/ui";
+import { Button } from "@/components/ui";
+import { ExplainStep, type Notice } from "@/components/ExplainStep";
+import { PlaybookView } from "@/components/PlaybookView";
+import { QuestionsPanel, ReadinessCard } from "@/components/QuestionsPanel";
+import { DryRunView } from "@/components/DryRunView";
+import { LogDrawer } from "@/components/LogDrawer";
+import { TeachBox } from "@/components/TeachBox";
+import { Toast, type ToastMsg } from "@/components/Toast";
+import { ExportButtons } from "@/components/ExportButtons";
+import { Tour, type TourStage } from "@/components/Tour";
+import { readiness, type MissingChip } from "@/lib/readiness";
+import { applyTrust } from "@/lib/trustApply";
+import { SAMPLES, sampleOf, type SampleId } from "@/lib/sample";
+import type { Answer, Case, Playbook, RunResult } from "@/lib/types";
+import {
+  SAMPLE_CASES,
+  employeeName,
+  initialFlow,
+  logEvent,
+  mutateOrg,
+  newEmployeeId,
+  readFlow,
+  readOrg,
+  removeFlow,
+  touchEmployee,
+  upsertRun,
+  writeFlow,
+  type Employee,
+  type FlowState,
+  type Phase,
+} from "@/lib/org";
+import { LearnedPanel, type LearnedItem } from "@/components/LearnedPanel";
+import { DraftBox } from "@/components/DraftBox";
+
+/** Cards never appear closer together than this, so the run reads as one-by-one. */
+const REVEAL_GAP_MS = 400;
+
+/** The flow of a job that hasn't become an employee yet (nothing built). */
+const DRAFT_ID = "new";
+const THIN_INPUT = "Which job is this, and what's the first thing you do when work arrives?";
+const SLOW = "That took longer than expected.";
+const RESTING = "Live mode is resting for today — try the sample.";
+/** Replay plays the recorded build back at its real speed (~9 s). */
+const REPLAY_BUILD_MS = 8500;
+
+const stepOf = (p: Phase): StepKey => (p === "playbook" ? 2 : p === "dryrun" ? 3 : p === "handoff" ? 4 : 1);
+
+async function postJSON<T>(url: string, body: unknown, timeoutMs = 32_000): Promise<T> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `http_${res.status}`);
+    return json as T;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export function EmployeeFlow({ routeId }: { routeId: string }) {
+  const [loaded, setLoaded] = useState(false);
+  /** The employee this flow belongs to; null while a new job is still being explained. */
+  const [empId, setEmpId] = useState<string | null>(routeId === DRAFT_ID ? null : routeId);
+  const [emp, setEmp] = useState<Employee | null>(null);
+  const [missing, setMissing] = useState(false);
+  const runId = useRef<string | null>(null);
+  const [phase, setPhase] = useState<Phase>("explain");
+  const [reached, setReached] = useState<StepKey>(1);
+  const [text, setText] = useState("");
+  const [playbook, setPlaybook] = useState<Playbook | null>(null);
+  /** Which sample this is (it replays a recorded run), or null for the user's own notes. */
+  const [sample, setSample] = useState<SampleId | null>(null);
+  const [replay, setReplay] = useState(false);
+  const [pending, setPending] = useState<Playbook | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [flash, setFlash] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [applyError, setApplyError] = useState<{ answers: Answer[] } | null>(null);
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
+  const [focusRule, setFocusRule] = useState<{ id: string; n: number } | null>(null);
+  /** Bumped by the header "?" and the landing button: replays the tour from the current screen. */
+  const [tourReplay, setTourReplay] = useState(0);
+  const [results, setResults] = useState<Record<string, RunResult>>({});
+  const [shown, setShown] = useState<string[]>([]);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [drawer, setDrawer] = useState<string | null>(null);
+  const [rerunning, setRerunning] = useState<string[]>([]);
+  const [teaching, setTeaching] = useState<string | null>(null);
+  const [teachError, setTeachError] = useState(false);
+  const [toast, setToast] = useState<ToastMsg | null>(null);
+  /** Test cases generated for the user's own process (the sample uses fixtures). */
+  const [ownCases, setOwnCases] = useState<Case[]>([]);
+  /** "What I learned": keys the user kept or dropped this session. */
+  const [learnedState, setLearnedState] = useState<Record<string, "kept" | "dropped">>({});
+  const [casesState, setCasesState] = useState<"idle" | "writing" | "error" | "resting">("idle");
+  const taughtIds = useRef<string[]>([]);
+  const undoKeep = useRef<Record<string, { playbook: Playbook; results: Record<string, RunResult> }>>({});
+  const keptRuleIds = useRef<string[]>([]);
+  /** The learned rule as it was when you kept it (a re-run may propose a different one). */
+  const keptText = useRef<Record<string, { when: string; then: string }>>({});
+  const revealQueue = useRef<string[]>([]);
+  const revealing = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const run = useRef(0); // bumps on Start over so late responses are ignored
+  const live = useRef({ empId, emp, text, sample, replay });
+  live.current = { empId, emp, text, sample, replay };
+
+  // Restore this employee's work (or the unfinished draft of a new job) after a refresh or a visit.
+  useEffect(() => {
+    const org = readOrg();
+    const e = routeId === DRAFT_ID ? null : (org.employees.find((x) => x.id === routeId) ?? null);
+    if (routeId !== DRAFT_ID && !e) {
+      setMissing(true);
+      setLoaded(true);
+      return;
+    }
+    setEmp(e);
+    const s: FlowState | null = readFlow(e ? e.id : DRAFT_ID) ?? (e ? initialFlow(e) : null);
+    if (s) {
+      setText(s.text ?? "");
+      setPlaybook(s.playbook ?? null);
+      setReached((s.reached ?? 1) as StepKey);
+      setSample(s.sample === "vendor" || s.sample === "refund" ? s.sample : null);
+      setReplay(!!s.replay);
+      setResults(s.results ?? {});
+      setShown(s.shown ?? []);
+      setOwnCases(s.ownCases ?? []);
+      runId.current = s.runId ?? null;
+      setPhase(s.phase === "building" ? "explain" : (s.phase ?? "explain"));
+    }
+    // Deep links: ?step=playbook|dryrun, ?case=<id> (open that case's drawer), ?tour=1.
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const step = q.get("step");
+      const hasRun = Object.keys(s?.results ?? {}).length > 0;
+      if (step === "playbook" && s?.playbook) setPhase("playbook");
+      if ((step === "dryrun" || q.get("case")) && s?.playbook && hasRun) {
+        setPhase("dryrun");
+        if (q.get("case")) setDrawer(q.get("case"));
+      }
+      if (q.get("tour")) setTourReplay((n) => n + 1);
+      if (q.toString()) window.history.replaceState(null, "", window.location.pathname);
+    } catch {}
+    setLoaded(true);
+  }, [routeId]);
+
+  useEffect(() => {
+    if (!loaded || missing) return;
+    const state: FlowState = {
+      phase,
+      reached,
+      text,
+      playbook,
+      sample,
+      replay,
+      results,
+      shown,
+      ownCases,
+      runId: runId.current,
+    };
+    writeFlow(empId ?? DRAFT_ID, state);
+  }, [loaded, missing, empId, phase, reached, text, playbook, sample, replay, results, shown, ownCases]);
+
+  // "Help & tour" in the sidebar replays the tour from whatever screen this is.
+  useEffect(() => {
+    const onTour = () => setTourReplay((n) => n + 1);
+    window.addEventListener("handoff:tour", onTour);
+    return () => window.removeEventListener("handoff:tour", onTour);
+  }, []);
+
+  // Edits to the playbook bump "last updated" (not the first load).
+  const lastPlaybook = useRef<Playbook | null | undefined>(undefined);
+  useEffect(() => {
+    if (!loaded) return;
+    if (lastPlaybook.current === undefined) {
+      lastPlaybook.current = playbook;
+      return;
+    }
+    if (lastPlaybook.current !== playbook && empId) touchEmployee(empId);
+    lastPlaybook.current = playbook;
+  }, [loaded, playbook, empId]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
+
+  const go = (p: Phase) => {
+    setPhase(p);
+    setReached((r) => Math.max(r, stepOf(p)) as StepKey);
+    window.scrollTo({ top: 0 });
+  };
+
+  /* ---------- Build ---------- */
+
+  const startBuild = async (briefing: string) => {
+    const words = briefing.trim().split(/\s+/).filter(Boolean).length;
+    if (words < 20) {
+      setNotice({ text: THIN_INPUT });
+      return;
+    }
+    const id = ++run.current;
+    const started = Date.now();
+    setNotice(null);
+    setPending(null);
+    setPhase("building");
+    try {
+      const res = await postJSON<{ playbook: Playbook; replay: boolean; sample: SampleId | null }>("/api/playbook", {
+        briefing,
+      });
+      if (id !== run.current) return;
+      const wait = res.replay ? Math.max(0, REPLAY_BUILD_MS - (Date.now() - started)) : 0;
+      later(() => {
+        if (id !== run.current) return;
+        setSample(res.sample ?? sampleOf(briefing));
+        setReplay(res.replay);
+        setPending(res.playbook);
+      }, wait);
+    } catch (err) {
+      if (id !== run.current) return;
+      setPhase("explain");
+      setNotice(
+        (err as Error).message === "cap"
+          ? { text: RESTING }
+          : { text: SLOW, action: { label: "Try again", run: () => startBuild(briefing) } },
+      );
+    }
+  };
+
+  const onSample = (id: SampleId) => {
+    const briefing = SAMPLES[id].briefing;
+    setText(briefing);
+    setNotice(null);
+    later(() => startBuild(briefing), 800);
+  };
+
+  const onBuilt = useCallback(() => {
+    if (!pending) return;
+    const L = live.current; // the progress screen may call an older copy of this function
+    setPlaybook(pending);
+    setPending(null);
+    setOwnCases([]); // a new playbook gets new test cases
+    setResults({});
+    setShown([]);
+    runId.current = null;
+    // The playbook becomes an employee (a new card on "AI employees"), named from the job.
+    const org = readOrg();
+    const now = Date.now();
+    if (L.empId && org.employees.some((x) => x.id === L.empId)) {
+      // Rebuilt from edited notes: same employee, new first playbook.
+      touchEmployee(L.empId!, { startPlaybook: pending, briefing: L.text, sample: L.sample, replay: L.replay, job: pending.job.name });
+      logEvent("built", `Playbook rebuilt for ${L.emp?.name ?? "employee"}`, L.empId!);
+    } else {
+      const id = newEmployeeId();
+      const e: Employee = {
+        id,
+        name: employeeName(pending, L.sample, org.employees),
+        job: pending.job.name,
+        sample: L.sample,
+        briefing: L.text,
+        author: "Kushaj Agarwal",
+        createdAt: now,
+        updatedAt: now,
+        startPlaybook: pending,
+        replay: L.replay,
+      };
+      mutateOrg((o) => ({ ...o, employees: [e, ...o.employees] }));
+      logEvent("built", `Playbook built for ${e.name} from pasted notes`, id);
+      removeFlow(DRAFT_ID);
+      setEmpId(id);
+      setEmp(e);
+      try {
+        window.history.replaceState(null, "", `/employee/${id}`);
+      } catch {}
+    }
+    go("playbook");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  /* ---------- Edits and answers ---------- */
+
+  const showChange = (next: Playbook, changedIds: string[]) => {
+    setPlaybook(next);
+    setFlash(new Set(changedIds));
+    later(() => setFlash(new Set()), 1000);
+  };
+
+  // One request for all answers ("Accept all" included). Answers are applied one batch at a time.
+  const applyAnswers = async (answers: Answer[]) => {
+    if (!playbook || answers.length === 0 || busy.size > 0) return;
+    const id = run.current;
+    setApplyError(null);
+    setBusy(new Set(answers.map((a) => a.questionId)));
+    try {
+      const res = await postJSON<{ playbook: Playbook; changedIds: string[] }>("/api/playbook/apply", {
+        playbook,
+        answers,
+        sample,
+      });
+      if (id !== run.current) return;
+      showChange(res.playbook, res.changedIds);
+      if (live.current.empId)
+        logEvent("answered", `${answers.length === 1 ? "Answer" : `${answers.length} answers`} applied · ${live.current.emp?.name ?? "playbook"} updated`, live.current.empId);
+    } catch {
+      if (id === run.current) setApplyError({ answers });
+    } finally {
+      if (id === run.current) setBusy(new Set());
+    }
+  };
+
+  /* ---------- Dry run ---------- */
+
+  // Samples have fixture cases (6 + 2 curveballs); your own notes get 6 generated ones.
+  const fixtureCases = sample !== null;
+  const cases = sample ? SAMPLE_CASES[sample] : ownCases;
+  // What the cards show: each result with your current trust levels re-applied (V3 fix 1).
+  const viewResults: Record<string, RunResult> = Object.fromEntries(
+    Object.entries(results).map(([k, r]) => [k, applyTrust(r, playbook)]),
+  );
+
+  // Reveal finished cards one at a time, even when several land together.
+  const reveal = (caseId: string) => {
+    revealQueue.current.push(caseId);
+    if (revealing.current) return;
+    revealing.current = true;
+    const tick = () => {
+      const next = revealQueue.current.shift();
+      if (!next) {
+        revealing.current = false;
+        return;
+      }
+      setShown((s) => (s.includes(next) ? s : [...s, next]));
+      later(tick, REVEAL_GAP_MS);
+    };
+    tick();
+  };
+
+  const runOne = async (c: Case, pb: Playbook, id: number): Promise<RunResult | null> => {
+    try {
+      const res = await postJSON<{ result: RunResult }>(
+        "/api/run",
+        fixtureCases ? { playbook: pb, caseId: c.id, sample } : { playbook: pb, case: c, sample },
+        40_000,
+      );
+      if (id !== run.current) return null;
+      setResults((r) => ({ ...r, [c.id]: res.result }));
+      reveal(c.id);
+      return res.result;
+    } catch {
+      if (id === run.current) setFailed((f) => [...f, c.id]);
+      return null;
+    }
+  };
+
+  const startDryRun = async () => {
+    if (!playbook || busy.size > 0) return; // wait for answers still being applied
+    const id = ++run.current;
+    revealQueue.current = [];
+    revealing.current = false;
+    setResults({});
+    setShown([]);
+    setFailed([]);
+    setDrawer(null);
+    setRerunning([]);
+    runId.current = `run-${Date.now()}`;
+    if (empId) {
+      upsertRun({ id: runId.current, employeeId: empId, at: Date.now(), total: cases.length || 8, done: 0, waiting: 0, draft: 0, needs: 0, learned: 0 });
+      logEvent("run", `Dry run on ${cases.length || 6} cases · ${emp?.name ?? "employee"}`, empId);
+    }
+    go("dryrun");
+
+    let toRun = cases;
+    // Own process: write 6 test cases from the playbook first (once per playbook).
+    if (!fixtureCases && toRun.length === 0) {
+      setCasesState("writing");
+      try {
+        const res = await postJSON<{ cases: Case[] }>("/api/cases", { playbook }, 40_000);
+        if (id !== run.current) return;
+        toRun = res.cases;
+        setOwnCases(res.cases);
+        setCasesState("idle");
+      } catch (err) {
+        if (id === run.current) setCasesState((err as Error).message === "cap" ? "resting" : "error");
+        return;
+      }
+    }
+    toRun.forEach((c) => runOne(c, playbook, id));
+  };
+
+  /* ---------- Teach: answer once → rule → re-run ---------- */
+
+  /**
+   * Teach (an answer in the drawer) and Keep (a learned rule) both go through the same call:
+   * the answer becomes a playbook rule, then the case — and only the cases it resolves — re-run.
+   */
+  const teach = async (caseId: string, answer: string, kind: "teach" | "keep" = "teach") => {
+    const c = cases.find((x) => x.id === caseId);
+    const r = results[caseId];
+    if (!c || !r || !playbook || teaching) return false;
+    const id = run.current;
+    const before = { playbook, results };
+    setTeaching(caseId);
+    setTeachError(false);
+    // Other cases still waiting on me: the model says which ones this answer actually resolves.
+    const openCases = cases
+      .filter((x) => x.id !== caseId && viewResults[x.id]?.status === "needs_you" && !results[x.id]?.risk)
+      .map((x) => ({ caseId: x.id, question: viewResults[x.id]?.escalation?.question ?? results[x.id]?.summary ?? "" }));
+    try {
+      const res = await postJSON<{
+        playbook: Playbook;
+        changedIds: string[];
+        refused?: boolean;
+        resolvesCaseIds?: string[];
+      }>("/api/playbook/apply", {
+        playbook,
+        teach: { caseId, case: fixtureCases ? undefined : c, result: r, answer, openCases, kind },
+        sample,
+      });
+      if (id !== run.current) return false;
+      setPlaybook(res.playbook);
+      taughtIds.current = res.changedIds;
+      setDrawer(null);
+      if (!res.refused && empId)
+        logEvent(kind === "keep" ? "kept" : "taught", `${kind === "keep" ? "Learned rule kept" : "Rule taught"} on ${c.title} · ${emp?.name ?? "employee"}`, empId);
+      if (kind === "keep") {
+        undoKeep.current[`case:${caseId}`] = before;
+        keptRuleIds.current.push(...res.changedIds);
+      }
+
+      // Re-run this case, plus only the cases the new rule resolves.
+      const resolves = new Set(res.resolvesCaseIds ?? []);
+      const others = cases.filter((x) => resolves.has(x.id) && x.id !== caseId);
+      const targets = [c, ...others];
+      setRerunning(targets.map((x) => x.id));
+      setToast(
+        res.refused
+          ? { text: "I didn't add that — it would skip a hard stop." }
+          : kind === "keep"
+            ? { text: "Kept. It's in the playbook — re-running the case.", action: { label: "See it", run: seeTaught } }
+            : { text: "Added your answer to the playbook as a rule.", action: { label: "See it", run: seeTaught } },
+      );
+      const after = await Promise.all(
+        targets.map(async (x) => {
+          const out = await runOne(x, res.playbook, id);
+          setRerunning((ids) => ids.filter((y) => y !== x.id));
+          return out;
+        }),
+      );
+      if (id !== run.current) return true;
+      const resolved = after.slice(1).filter((x) => x && x.status !== "needs_you").length;
+      if (resolved > 0) {
+        setToast({
+          text: `Applied your answer to ${resolved} more ${resolved === 1 ? "case" : "cases"}.`,
+          action: { label: "See it", run: seeTaught },
+        });
+      }
+      return true;
+    } catch {
+      if (id === run.current) {
+        setTeachError(true);
+        if (kind === "keep") setToast({ text: "That took longer than expected. Try Keep again." });
+      }
+      return false;
+    } finally {
+      if (id === run.current) setTeaching(null);
+    }
+  };
+
+  // "See it" in the toast: open the playbook with the taught items highlighted.
+  function seeTaught() {
+    setToast(null);
+    go("playbook");
+    later(() => {
+      setFlash(new Set(taughtIds.current));
+      later(() => setFlash(new Set()), 1200);
+    }, 250);
+  }
+
+  const retryCase = (caseId: string) => {
+    const c = cases.find((x) => x.id === caseId);
+    if (!c || !playbook) return;
+    setFailed((f) => f.filter((x) => x !== caseId));
+    runOne(c, playbook, run.current);
+  };
+
+  /* ---------- Drafts and what I learned ---------- */
+
+  // Approving a draft finishes the case (nothing is sent for real in a dry run).
+  const approveDraft = (caseId: string, body: string) => {
+    const r = viewResults[caseId];
+    if (!r?.draft) return;
+    const edited = body.trim() !== r.draft.body.trim();
+    const base = r.summary.replace(/[\s,;—–-]*(awaiting|waiting for|ready for|pending)\b.*$/i, "").replace(/\.$/, "");
+    setResults((all) => ({
+      ...all,
+      [caseId]: {
+        ...r,
+        status: "done",
+        approved: true,
+        outcome: `${r.draft!.action.split(/[,+]/)[0].trim()} · approved`,
+        summary: `${base} · approved · sent in a live run`,
+        draft: { ...r.draft!, body },
+        verification: `You approved ${edited ? "an edited" : "the"} draft: “${r.draft!.action}”. In a live run I'd send it now.`,
+        log: [...r.log, { step: "Your OK", saw: edited ? "Your edited draft" : "The draft", did: "Approved and sent", mode: "did" }],
+      },
+    }));
+    setDrawer(null);
+    setToast({ text: "Approved. In a live run I'd send it now." });
+    if (empId) logEvent("approved", `Draft approved · ${r.draft.action} (${cases.find((c) => c.id === caseId)?.title ?? caseId})`, empId);
+  };
+
+  // Ask first: you give the go-ahead for this one case (the trust level itself stays Ask first).
+  const goAhead = (caseId: string) => {
+    const raw = results[caseId];
+    if (!raw) return;
+    const base = raw.summary.replace(/\.$/, "");
+    setResults((all) => ({
+      ...all,
+      [caseId]: {
+        ...raw,
+        status: "done",
+        approved: true,
+        outcome: raw.outcome ?? raw.draft?.action ?? "Done",
+        summary: `${base} · go-ahead given`,
+        log: [...raw.log, { step: "Your go-ahead", saw: "Set to Ask first", did: "You said go ahead; done", mode: "did" }],
+      },
+    }));
+    setDrawer(null);
+  };
+
+  // Learned rules: from curveball cases handled safely, plus what you taught during this run.
+  const learnedItems: LearnedItem[] = playbook
+    ? [
+        ...cases
+          .filter((c) => c.curveball && results[c.id]?.learned && shown.includes(c.id))
+          .map((c) => ({
+            key: `case:${c.id}`,
+            when: keptText.current[`case:${c.id}`]?.when ?? results[c.id].learned!.when,
+            then: keptText.current[`case:${c.id}`]?.then ?? results[c.id].learned!.then,
+            from: c.title,
+            state: (learnedState[`case:${c.id}`] === "kept" ? "kept" : "new") as LearnedItem["state"],
+          }))
+          .filter((it) => learnedState[it.key] !== "dropped"),
+        ...playbook.rules
+          .filter((r) => r.source === "taught" && !keptRuleIds.current.includes(r.id))
+          .map((r) => ({ key: `rule:${r.id}`, when: r.when, then: r.then, from: "your answer", state: "kept" as const })),
+      ]
+    : [];
+
+  // Keep re-runs its source case, exactly like Teach (V3 fix 5).
+  const keepLearned = async (key: string) => {
+    if (!key.startsWith("case:")) return;
+    const r = results[key.slice(5)];
+    if (!r?.learned) return;
+    const learned = r.learned;
+    const ok = await teach(key.slice(5), `${learned.when} → ${learned.then}`, "keep");
+    if (ok) {
+      keptText.current[key] = learned;
+      setLearnedState((s) => ({ ...s, [key]: "kept" }));
+    }
+  };
+
+  // Undo a Keep: the playbook and the re-run case go back to how they were.
+  const undoLearned = (key: string) => {
+    const snap = undoKeep.current[key];
+    if (snap) {
+      setPlaybook(snap.playbook);
+      setResults(snap.results);
+      delete undoKeep.current[key];
+      delete keptText.current[key];
+    }
+    setLearnedState((s) => ({ ...s, [key]: undefined as unknown as "kept" }));
+  };
+
+  const dropLearned = (key: string) => {
+    if (!playbook) return;
+    if (key.startsWith("rule:")) {
+      const ruleId = key.slice(5);
+      setPlaybook({ ...playbook, rules: playbook.rules.filter((x) => x.id !== ruleId) });
+    }
+    setLearnedState((s) => ({ ...s, [key]: "dropped" }));
+  };
+
+  // Keep this dry run's row in "Runs" current: counts change as cards land, drafts get approved, rules are taught.
+  const learnedCount = Math.max(playbook?.rules.filter((r) => r.source === "taught").length ?? 0, playbook?.taught?.length ?? 0);
+  const runSig =
+    Object.entries(viewResults)
+      .filter(([cid]) => shown.includes(cid))
+      .map(([cid, r]) => `${cid}:${r.status}`)
+      .join(",") + `|${learnedCount}`;
+  useEffect(() => {
+    if (!loaded || !empId || !runId.current || shown.length === 0) return;
+    const c = { done: 0, waiting: 0, draft: 0, needs: 0 };
+    for (const cid of shown) {
+      const st = viewResults[cid]?.status;
+      if (st === "done") c.done++;
+      else if (st === "waiting") c.waiting++;
+      else if (st === "draft") c.draft++;
+      else if (st === "needs_you") c.needs++;
+    }
+    upsertRun({
+      id: runId.current,
+      employeeId: empId,
+      at: Number(runId.current.slice(4)) || Date.now(),
+      total: cases.length,
+      ...c,
+      learned: learnedCount,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runSig]);
+
+  // Step ④: a simulated hand-off. Nothing goes live; the employee card shows "Supervised".
+  const handOff = () => {
+    if (!empId) return;
+    const at = Date.now();
+    touchEmployee(empId, { handedOffAt: at });
+    setEmp((e) => (e ? { ...e, handedOffAt: at } : e));
+    logEvent("handoff", `${emp?.name ?? "Employee"} handed off for a supervised start (simulated)`, empId);
+    go("handoff");
+  };
+
+  // Start over: reset this employee at once (to its first playbook), with a 10 s Undo instead of a confirm dialog.
+  const reset = () => {
+    const snapshot = { phase, reached, text, playbook, sample, replay, results, shown, ownCases, runId: runId.current };
+    const handedOffAt = emp?.handedOffAt;
+    clearAll();
+    if (emp?.startPlaybook && empId) {
+      restore(initialFlow(emp));
+      if (handedOffAt) {
+        touchEmployee(empId, { handedOffAt: undefined });
+        setEmp((e) => (e ? { ...e, handedOffAt: undefined } : e));
+      }
+    }
+    if (snapshot.playbook || snapshot.text) {
+      setToast({
+        text: "Started over.",
+        action: {
+          label: "Undo",
+          run: () => {
+            restore(snapshot);
+            if (handedOffAt && empId) {
+              touchEmployee(empId, { handedOffAt });
+              setEmp((e) => (e ? { ...e, handedOffAt } : e));
+            }
+          },
+        },
+        ms: 10_000,
+      });
+    }
+  };
+
+  const restore = (s: {
+    phase: Phase;
+    reached: 1 | 2 | 3 | 4;
+    text: string;
+    playbook: Playbook | null;
+    sample: SampleId | null;
+    replay: boolean;
+    results: Record<string, RunResult>;
+    shown: string[];
+    ownCases: Case[];
+    runId?: string | null;
+  }) => {
+    setToast(null);
+    runId.current = s.runId ?? null;
+    setText(s.text);
+    setPlaybook(s.playbook);
+    setReached(s.reached as StepKey);
+    setSample(s.sample);
+    setReplay(s.replay);
+    setResults(s.results);
+    setShown(s.shown);
+    setOwnCases(s.ownCases);
+    setPhase(s.phase === "building" ? "explain" : s.phase);
+  };
+
+  const clearAll = () => {
+    run.current++;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setPhase("explain");
+    setReached(1);
+    setText("");
+    setPlaybook(null);
+    setPending(null);
+    setNotice(null);
+    setBusy(new Set());
+    setApplyError(null);
+    setSample(null);
+    setReplay(false);
+    setResults({});
+    setShown([]);
+    setFailed([]);
+    setDrawer(null);
+    setRerunning([]);
+    setTeaching(null);
+    setToast(null);
+    setOwnCases([]);
+    setLearnedState({});
+    setCasesState("idle");
+    revealQueue.current = [];
+    revealing.current = false;
+    runId.current = null;
+    if (!empId) removeFlow(DRAFT_ID);
+  };
+
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+
+  // A "Missing" chip jumps to what's missing: its question, its rule (with Confirm / Edit), or its section.
+  const onMissingChip = (chip: MissingChip) => {
+    if (chip.questionId) return setFocus((f) => ({ id: chip.questionId!, n: (f?.n ?? 0) + 1 }));
+    if (chip.ruleId) return setFocusRule((f) => ({ id: chip.ruleId!, n: (f?.n ?? 0) + 1 }));
+    const SECTION: Record<string, string> = {
+      trigger: "sec-header", owner: "sec-header", goal: "sec-header", systems: "sec-header",
+      path: "sec-path", trust: "sec-trust", deadlines: "sec-deadlines", rules: "sec-rules",
+      approvals: "sec-approvals", hardStops: "sec-hardStops",
+    };
+    const el = document.getElementById(SECTION[chip.section ?? ""] ?? "sec-header");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.classList.add("flash");
+    later(() => el?.classList.remove("flash"), 1000);
+  };
+  const hideToast = useCallback(() => setToast(null), []);
+  const onCopied = (ok: boolean) =>
+    setToast({ text: ok ? "Copied the playbook as JSON." : "Couldn't reach the clipboard. Try again." });
+
+  const onGo = (s: StepKey) => {
+    if (s === 3 && shown.length === 0) return startDryRun();
+    go(s === 1 ? "explain" : s === 2 ? "playbook" : s === 3 ? "dryrun" : "handoff");
+  };
+
+  if (!loaded) return null;
+
+  if (missing)
+    return (
+      <div className="mx-auto max-w-[640px] px-6 py-16">
+        <EmptyState
+          icon={Bot}
+          text="That AI employee isn't in this browser. It may have been created on another device."
+          action={{ label: "Back to AI employees", href: "/employees" }}
+        />
+      </div>
+    );
+
+  const runDone = cases.length > 0 && cases.every((c) => shown.includes(c.id)) && rerunning.length === 0 && failed.length === 0;
+
+  return (
+    <div className="min-h-[calc(100vh-3.5rem)]">
+      <Header
+        current={stepOf(phase)}
+        reached={reached}
+        onGo={onGo}
+        onReset={reset}
+        title={emp?.name ?? "New AI employee"}
+        showReset={reached > 1 || text.length > 0}
+        note={
+          replay && phase !== "explain" ? "Sample is a replay of a real run · try your own notes to see it live." : null
+        }
+      />
+
+      {(phase === "explain" || phase === "building") && (
+        <ExplainStep
+          text={text}
+          onText={(t) => {
+            setText(t);
+            if (notice) setNotice(null);
+          }}
+          building={phase === "building"}
+          dataReady={pending !== null}
+          onBuild={() => startBuild(text)}
+          onSample={onSample}
+          onBuilt={onBuilt}
+          notice={notice}
+          onTour={() => setTourReplay((n) => n + 1)}
+        />
+      )}
+
+      {phase === "playbook" &&
+        playbook &&
+        (() => {
+          const { score, label, missing } = readiness(playbook);
+          const open = playbook.questions.filter((q) => !q.answered);
+          return (
+            <PlaybookView
+              playbook={playbook}
+              exportSlot={<ExportButtons playbook={playbook} onCopied={onCopied} />}
+              onChange={showChange}
+              flash={flash}
+              onDryRun={startDryRun}
+              caseCount={sample ? SAMPLE_CASES[sample].length : 6}
+              focusRule={focusRule}
+              ctaPrimary={open.length === 0}
+              ctaBusy={busy.size > 0}
+              ctaNote={
+                label === "Not ready" || score < 70
+                  ? "You can run it now. I'll just ask more questions during the run."
+                  : undefined
+              }
+              aside={
+                <div className="space-y-4">
+                  <ReadinessCard
+                    score={score}
+                    label={label}
+                    missing={missing}
+                    onChip={onMissingChip}
+                  />
+                  <QuestionsPanel
+                    missing={missing}
+                    onChip={onMissingChip}
+                    questions={playbook.questions}
+                    voices={playbook.voices}
+                    busy={busy}
+                    focusId={focus}
+                    error={applyError ? SLOW : null}
+                    onRetry={() => applyError && applyAnswers(applyError.answers)}
+                    onAnswer={(qid, t) => applyAnswers([{ questionId: qid, text: t }])}
+                    onAcceptAll={() => applyAnswers(open.map((q) => ({ questionId: q.id, text: q.suggestedAnswer })))}
+                  />
+                </div>
+              }
+            />
+          );
+        })()}
+
+      {phase === "dryrun" && (
+        <div className="pb-28">
+          <DryRunView
+            cases={cases}
+            preparing={cases.length === 0 ? (casesState === "idle" ? "writing" : casesState) : null}
+            onRetryCases={startDryRun}
+            exportSlot={playbook && <ExportButtons playbook={playbook} onCopied={onCopied} />}
+            learnedSlot={
+              playbook && (
+                <LearnedPanel
+                  items={learnedItems}
+                  rules={playbook.rules.length}
+                  today={playbook.rules.filter((r) => r.source === "taught").length}
+                  onKeep={keepLearned}
+                  onDrop={dropLearned}
+                  onUndo={undoLearned}
+                  busy={teaching}
+                />
+              )
+            }
+            results={viewResults}
+            shown={shown}
+            failed={failed}
+            onOpen={(cid) => {
+              setTeachError(false);
+              setDrawer(cid);
+            }}
+            onRetry={retryCase}
+            rerunning={rerunning}
+            score={playbook ? readiness(playbook).score : 0}
+            label={playbook ? readiness(playbook).label : ""}
+          />
+        </div>
+      )}
+
+      {phase === "dryrun" && runDone && empId && (
+        <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
+          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
+            <p className="text-center text-sm text-muted">Happy with how it handled these? Start it supervised — nothing goes live.</p>
+            <Button size="lg" onClick={handOff}>
+              Hand off to an AI employee <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {phase === "handoff" && playbook && (
+        <HandoffSummary name={emp?.name ?? "This employee"} playbook={playbook} cases={cases.length} />
+      )}
+
+      <LogDrawer
+        open={!!drawer}
+        c={cases.find((c) => c.id === drawer)}
+        r={drawer ? viewResults[drawer] : undefined}
+        playbook={playbook}
+        onClose={closeDrawer}
+        draftSlot={
+          drawer && viewResults[drawer]?.draft ? (
+            <DraftBox r={viewResults[drawer]} onApprove={(body) => approveDraft(drawer, body)} />
+          ) : undefined
+        }
+      >
+        {drawer && viewResults[drawer]?.askFirst && (
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goAhead(drawer)}
+              className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-dark"
+            >
+              Go ahead
+            </button>
+            <span className="text-xs text-muted">Just this case. It stays set to Ask first.</span>
+          </div>
+        )}
+        {drawer && viewResults[drawer]?.status === "needs_you" && !viewResults[drawer]?.askFirst && (
+          <TeachBox
+            r={viewResults[drawer]}
+            teaching={teaching === drawer}
+            error={teachError}
+            onTeach={(answer) => teach(drawer, answer)}
+          />
+        )}
+      </LogDrawer>
+
+      <Toast msg={toast} onDone={hideToast} />
+
+      <Tour
+        replay={tourReplay}
+        stage={
+          ((phase === "explain" && !pending && "landing") ||
+            (phase === "playbook" && playbook && "playbook") ||
+            (phase === "dryrun" && cases.length > 0 && "dryrun") ||
+            null) as TourStage | null
+        }
+      />
+    </div>
+  );
+}

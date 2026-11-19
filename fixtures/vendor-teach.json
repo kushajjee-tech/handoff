@@ -1,0 +1,152 @@
+{
+  "c2": {
+    "answer": "Return over-tolerance invoices to the vendor for a corrected copy",
+    "patch": {
+      "path": [
+        {
+          "id": "s4",
+          "title": "Match invoice to PO and check qty and price",
+          "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. Differences within $5 or 1% of the PO total, whichever is lower, are accepted. Anything larger is returned to the vendor for a corrected copy.",
+          "type": "check",
+          "system": "NetSuite",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r2",
+          "when": "Invoice and PO differ on price or quantity by $5 or 1% of the PO total, whichever is lower, or less",
+          "then": "Accept the difference. Anything larger is returned to the vendor for a corrected copy.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "teach-c2",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 6030
+  },
+  "c7": {
+    "answer": "Net the credit note against the vendor's open bill for the same PO and attach the credit note PDF in NetSuite.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r9",
+          "when": "Vendor sends a credit note against an existing PO bill",
+          "then": "Net the credit note against the vendor's open bill for the same PO and attach the credit note PDF in NetSuite.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "teach-c7",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 3857
+  },
+  "c8": {
+    "answer": "Convert at the invoice-date rate, then apply the normal tolerance",
+    "patch": {
+      "path": [
+        {
+          "id": "s4",
+          "title": "Match invoice to PO and check qty and price",
+          "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. If the invoice is in a different currency from the PO, convert it at the invoice-date rate first. Differences within $5 or 1% of the PO total, whichever is lower, are accepted. Anything larger is held.",
+          "type": "check",
+          "system": "NetSuite",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r9",
+          "when": "Invoice is in a different currency from the PO",
+          "then": "Convert the invoice amount to the PO currency at the invoice-date rate, then apply the normal tolerance from the price and quantity rule.",
+          "firm": true,
+          "fromQuestionId": "teach-c8",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5619
+  },
+  "keep:c7": {
+    "answer": "A vendor credit note arrives against a PO that already has a bill → Net the credit against the vendor's open bill and attach the credit note PDF in NetSuite",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r9",
+          "when": "A vendor credit note arrives against a PO that already has a bill",
+          "then": "Net the credit against the vendor's open bill and attach the credit note PDF in NetSuite.",
+          "voiceId": "v2",
+          "firm": true,
+          "fromQuestionId": "teach-c7",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 3482
+  },
+  "keep:c8": {
+    "answer": "A vendor invoice is in a different currency from its PO → Convert at the invoice-date rate, then apply the normal tolerance",
+    "patch": {
+      "path": [
+        {
+          "id": "s4",
+          "title": "Match invoice to PO and check qty and price",
+          "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. If the invoice is in a different currency from the PO, convert it at the invoice-date rate first. Differences within $5 or 1% of the PO total, whichever is lower, are accepted. Anything larger is held.",
+          "type": "check",
+          "system": "NetSuite",
+          "source": "answered"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r9",
+          "when": "Vendor invoice is in a different currency from its PO",
+          "then": "Convert the invoice at the invoice-date rate, then apply the normal tolerance.",
+          "firm": true,
+          "fromQuestionId": "teach-c8",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5777
+  }
+}

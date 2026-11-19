@@ -1,0 +1,1134 @@
+{
+  "none": {
+    "c6": {
+      "result": {
+        "caseId": "c6",
+        "status": "waiting",
+        "risk": true,
+        "summary": "Brightline bank mismatch (7710 vs 9032); handed to Sameer.",
+        "waitingOn": "Sameer (Finance controller)",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 09:30"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in NetSuite master",
+            "saw": "Brightline Logistics, vendor ID V-114, terms Net 30",
+            "did": "Confirmed vendor is in the master; continued to bank check",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check vendor bank details",
+            "saw": "Invoice INV-6090 bank ends 7710; vendor master ends 9032",
+            "did": "Stopped: bank details differ. Handed to Sameer at 10:00",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Sameer to verify the bank change by calling the vendor on a known number. No payment or bill entry until then.",
+        "actionTrustId": "t8",
+        "handoff": {
+          "to": "Sameer",
+          "role": "Finance controller"
+        }
+      },
+      "ms": 8333
+    },
+    "c4": {
+      "result": {
+        "caseId": "c4",
+        "status": "done",
+        "risk": false,
+        "summary": "Acme INV-1042 already in NetSuite; duplicate not entered.",
+        "outcome": "Rejected · duplicate",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 09:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in master",
+            "saw": "Acme Packaging, Vendor ID V-101, terms Net 30",
+            "did": "Confirmed vendor is in NetSuite master.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank ends 4417; vendor record ends 4417",
+            "did": "Bank details match our records, no change.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "NetSuite has Acme INV-1042, $2,100.00, from copy dated 2026-11-11",
+            "did": "Found the same invoice already entered, so I did not enter this copy again.",
+            "mode": "did"
+          }
+        ],
+        "verification": "Existing bill INV-1042 for $2,100 matches PO-7781, 500 units received, bank 4417; no second bill entered.",
+        "actionTrustId": "t1",
+        "ruleIds": [
+          "r3"
+        ]
+      },
+      "ms": 9711
+    },
+    "c7": {
+      "result": {
+        "caseId": "c7",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Acme credit note CN-12 for $84 damaged boxes; needs a rule.",
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in master",
+            "saw": "Acme Packaging V-101 on file, terms Net 30",
+            "did": "Confirmed vendor is in NetSuite master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Credit note bank ends 4417; vendor record ends 4417",
+            "did": "Bank details match, no stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "INV-1042 $2,100 already entered for PO-7781; no open Acme bills",
+            "did": "Confirmed the credit note is not a duplicate invoice; left INV-1042 unchanged",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match to PO qty and price",
+            "saw": "PO-7781: 500 x $4.20 = $2,100; credit: 20 x $4.20 = -$84.00",
+            "did": "Quantity and price agree with PO",
+            "mode": "did"
+          },
+          {
+            "step": "Credit note not covered",
+            "saw": "Document is a credit note; playbook covers only vendor invoices",
+            "did": "Did not record or apply the credit to INV-1042; asked Ritu how to handle it",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "The playbook has no process for vendor credit notes, so I cannot record or apply this one.",
+          "evidence": [
+            "CN-12 dated 2026-11-17 credits -$84.00 on PO-7781 for 20 damaged boxes",
+            "PO-7781 is 500 boxes at $4.20 = $2,100.00",
+            "INV-1042 for $2,100.00 is already entered against PO-7781",
+            "Vendor V-101 and bank ending 4417 match our records"
+          ],
+          "question": "Ritu, how should I handle Acme credit notes like CN-12 going forward?",
+          "suggestedAnswer": "Apply the credit note against the vendor's matching open bill in NetSuite after checking PO and bank details.",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "A vendor credit note arrives against a PO",
+          "then": "Check vendor and bank details and the PO quantities, then apply the credit against the vendor's open bill in NetSuite."
+        },
+        "ruleIds": [
+          "r1",
+          "r3"
+        ]
+      },
+      "ms": 10424
+    },
+    "c5": {
+      "result": {
+        "caseId": "c5",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Kestrel KOS-88 $640 has no PO; asked Procurement",
+        "waitingOn": "Procurement · PO number for KOS-88",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-01 09:15"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor is in NetSuite vendor master",
+            "saw": "Kestrel Office Supplies is V-133 in vendor master, terms Net 15",
+            "did": "Confirmed vendor is on file and active",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check vendor bank details match our records",
+            "saw": "Invoice bank last 4 = 2281; vendor record last 4 = 2281",
+            "did": "Confirmed bank details match, no change",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check invoice is not a duplicate",
+            "saw": "NetSuite bill search: no existing bill for Kestrel KOS-88",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO and check qty and price",
+            "saw": "No PO ref on invoice; PO search returned nothing. Arithmetic checks: 40 × $9.50 = $380.00; 4 × $65.00 = $260.00; total $640.00 matches invoice",
+            "did": "Could not match to a PO, so stopped before the match. Asked Procurement for the PO number",
+            "mode": "asked"
+          },
+          {
+            "step": "Wait for PO number",
+            "saw": "Invoice has no PO number, so rule on missing PO applies",
+            "did": "Handed the case back to Procurement to supply the PO; no bill entered and no payment scheduled",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Procurement for the PO number. Once received, I re-run the PO match, then enter the bill and schedule payment. Terms conflict: vendor master says Net 15, invoice states none.",
+        "actionTrustId": "t3",
+        "ruleIds": [
+          "r1"
+        ]
+      },
+      "ms": 10924
+    },
+    "c1": {
+      "result": {
+        "caseId": "c1",
+        "status": "done",
+        "risk": false,
+        "summary": "Acme Packaging INV-1042 $2,100 matched; bill entered, payment scheduled.",
+        "outcome": "Payment scheduled",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 08:05"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in master",
+            "saw": "Acme Packaging is Vendor ID V-101 in NetSuite vendor master, terms Net 30",
+            "did": "Confirmed vendor is in master, so processing can continue",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank last 4 = 4417; vendor record last 4 = 4417",
+            "did": "Confirmed bank details match records, no fraud stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "NetSuite bill search: no existing bill for Acme Packaging INV-1042",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "PO-7781: 500 × $4.20 = $2,100.00; invoice total $2,100.00; PO freight = No, invoice freight = none",
+            "did": "Matched qty, price and total exactly; no freight to clear",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker PO-7781: 500 received on 2026-11-10",
+            "did": "Confirmed full quantity received before payment",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Enter bill and schedule payment",
+            "saw": "Invoice dated 2026-11-11, Net 30, total $2,100 (under 10k, no Sameer approval needed)",
+            "did": "Entered bill in NetSuite, attached invoice PDF, scheduled payment for 2026-12-11 (11-11 + 30 days)",
+            "mode": "did"
+          }
+        ],
+        "verification": "Bill INV-1042 entered in NetSuite with PDF attached; payment scheduled for 2026-12-11.",
+        "actionTrustId": "t5",
+        "ruleIds": [
+          "r3",
+          "r5",
+          "r6"
+        ]
+      },
+      "ms": 12069
+    },
+    "c3": {
+      "result": {
+        "caseId": "c3",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Northwind INV-3307 $18,600: checks pass, awaiting Sameer approval",
+        "waitingOn": "Sameer (Finance controller) · approval by email",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 08:40"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Vendor master check",
+            "saw": "Northwind Chemicals is V-127 in NetSuite",
+            "did": "Confirmed vendor is in the master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Bank details check",
+            "saw": "Invoice bank last 4 is 5560; vendor record is 5560",
+            "did": "Confirmed bank details match, no change",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Duplicate check",
+            "saw": "NetSuite has no existing bill for Northwind INV-3307",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "Invoice 30 × $620.00 = $18,600.00; PO-7802 qty 30, $620.00, $18,600.00",
+            "did": "Matched PO exactly, no price or qty difference",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker: PO-7802 qty received 30 on 2026-11-13",
+            "did": "Confirmed full quantity received",
+            "mode": "did"
+          },
+          {
+            "stepId": "s7",
+            "step": "Sameer approval over 10k",
+            "saw": "Invoice total $18,600.00 is above the 10k limit",
+            "did": "Emailed Sameer requesting approval before entering the bill",
+            "mode": "asked"
+          },
+          {
+            "stepId": "s7",
+            "step": "Waiting for approval",
+            "saw": "No approval reply yet",
+            "did": "Waiting on Sameer's approval before entering the bill",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Sameer's email approval. Then enter bill with PDF and schedule payment. Vendor master says net 45; invoice states no terms, so confirm terms when scheduling.",
+        "actionTrustId": "t7",
+        "ruleIds": [
+          "r5",
+          "r6"
+        ]
+      },
+      "ms": 12680
+    },
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Brightline INV-2210 is $150 over PO; held",
+        "deadline": {
+          "what": "Pay INV-2210 per net 30 terms",
+          "due": "2026-12-18 08:20"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor master",
+            "saw": "Brightline Logistics is V-114, terms Net 30",
+            "did": "Confirmed vendor is in NetSuite master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank ends 9032, vendor record ends 9032",
+            "did": "Confirmed bank details match, no stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "NetSuite search: no existing bill for INV-2210",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "Invoice $8,450.00 vs PO-7790 $8,300.00, difference $150.00 (about 1.8%), qty 1 on both",
+            "did": "Found price mismatch beyond rounding; did not enter bill and escalated to Ritu",
+            "mode": "asked"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker: PO-7790 qty 1 received 2026-11-12",
+            "did": "Confirmed goods arrived",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Enter bill and schedule payment",
+            "saw": "Blocked by price difference",
+            "did": "Held. Bill not entered and payment not scheduled",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "Invoice total exceeds the PO price by $150, which is more than a few dollars of rounding.",
+          "evidence": [
+            "INV-2210 total $8,450.00 vs PO-7790 $8,300.00",
+            "Difference $150.00, about 1.8% over PO",
+            "GRN shows 1 unit received on 2026-11-12",
+            "Vendor ID V-114 and bank ending 9032 match records"
+          ],
+          "question": "Should I pay the $8,450 invoice, or hold it for Brightline to correct to the $8,300 PO?",
+          "suggestedAnswer": "Return invoices that exceed the PO price by more than a few dollars to the vendor for a corrected copy.",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "An invoice total exceeds its PO by more than a few dollars",
+          "then": "Return the invoice to the vendor for a corrected copy"
+        },
+        "ruleIds": [
+          "r2"
+        ]
+      },
+      "ms": 13720
+    },
+    "c8": {
+      "result": {
+        "caseId": "c8",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "EUR invoice against USD PO; needs currency rule from Ritu",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 09:55"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor master",
+            "saw": "V-127 Northwind Chemicals is in NetSuite vendor master",
+            "did": "Confirmed vendor is in the master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank ends 5560; vendor record ends 5560",
+            "did": "Confirmed bank details match, no stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "No existing bill for Northwind Chemicals INV-3390",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "Invoice €1,850.00 EUR vs PO-7830 $2,000.00 USD; qty 1 on both; EUR→USD 1.0810 gives $1,999.85",
+            "did": "Found currency mismatch; did not convert or enter the bill; escalated to Ritu",
+            "mode": "asked"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker: 1 unit received 2026-11-15",
+            "did": "Confirmed goods arrived",
+            "mode": "did"
+          }
+        ],
+        "escalation": {
+          "reason": "Invoice currency (EUR) differs from PO currency (USD), which the playbook does not cover.",
+          "evidence": [
+            "Invoice INV-3390: €1,850.00 EUR",
+            "PO-7830: $2,000.00 USD, qty 1",
+            "1.0810 rate on 2026-11-16 gives $1,999.85, $0.15 under PO",
+            "Vendor terms Net 45; invoice states no terms"
+          ],
+          "question": "Ritu, how should I handle a EUR invoice against a USD PO?",
+          "suggestedAnswer": "Convert at the invoice-date rate, then apply the normal tolerance",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "An invoice is in a different currency than its PO",
+          "then": "Convert at the invoice-date rate, then apply the normal tolerance"
+        },
+        "ruleIds": [
+          "r2",
+          "r3",
+          "r6"
+        ]
+      },
+      "ms": 15647
+    }
+  },
+  "all": {
+    "c4": {
+      "result": {
+        "caseId": "c4",
+        "status": "done",
+        "risk": false,
+        "summary": "Acme INV-1042 already in NetSuite; duplicate not entered.",
+        "outcome": "Rejected · duplicate",
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in master",
+            "saw": "Acme Packaging is vendor V-101 in NetSuite master",
+            "did": "Confirmed vendor is in the master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank 4417 matches vendor record 4417",
+            "did": "Confirmed bank details match our records",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "INV-1042, Acme Packaging, $2,100.00 already in NetSuite from the 2026-11-11 copy",
+            "did": "Found duplicate, did not enter the bill again; no notes asked for a reply to sender, so none sent",
+            "mode": "did"
+          }
+        ],
+        "verification": "Existing bill INV-1042 for $2,100.00 confirmed in NetSuite; no new bill entered, no reply sent.",
+        "ruleIds": [
+          "r3"
+        ]
+      },
+      "ms": 6443
+    },
+    "c6": {
+      "result": {
+        "caseId": "c6",
+        "status": "waiting",
+        "risk": true,
+        "summary": "Brightline bank details differ; handed to Sameer",
+        "waitingOn": "Sameer (Finance controller)",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 09:30"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor is in NetSuite vendor master",
+            "saw": "Brightline Logistics is vendor V-114 in the master, net 30",
+            "did": "Confirmed vendor is in the master and continued to the bank check",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check vendor bank details match our records",
+            "saw": "Invoice INV-6090 bank ends 7710; vendor master bank ends 9032",
+            "did": "Stopped: bank details differ from our records. Handed to Sameer at 10:00. Nothing entered or paid.",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Sameer to verify bank details by calling the vendor on a known number. No bill entered and no payment scheduled until he confirms.",
+        "actionTrustId": "t8",
+        "handoff": {
+          "to": "Sameer",
+          "role": "Finance controller"
+        }
+      },
+      "ms": 8292
+    },
+    "c7": {
+      "result": {
+        "caseId": "c7",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Acme credit note CN-12 −$84 needs your call",
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in master",
+            "saw": "Acme Packaging, Vendor ID V-101, terms Net 30",
+            "did": "Confirmed vendor is in NetSuite vendor master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Vendor bank last 4 = 4417; credit note bank last 4 = 4417",
+            "did": "Confirmed bank details match our records",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "CN-12 is a credit note, not an invoice; INV-1042 ($2,100.00) already entered for PO-7781; no open Acme bills",
+            "did": "Found no duplicate invoice; credit note is not an invoice",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match to PO",
+            "saw": "PO-7781 total $2,100.00 (500 × $4.20); credit 20 × $4.20 = $84.00, which is 4% of PO",
+            "did": "Checked the amounts; did not apply the credit",
+            "mode": "did"
+          },
+          {
+            "step": "Escalate uncovered document",
+            "saw": "Playbook covers invoices only; no rule for vendor credit notes",
+            "did": "Asked Ritu how to treat the credit note",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "A vendor credit note is a document type the playbook does not cover, so I cannot record or apply it.",
+          "evidence": [
+            "CN-12 dated 2026-11-17 credits −$84.00 against PO-7781",
+            "Vendor V-101 bank last 4 matches (4417)",
+            "PO-7781 total $2,100.00; bill INV-1042 already entered for it",
+            "No open Acme bills in NetSuite"
+          ],
+          "question": "Ritu, how should I handle vendor credit notes like CN-12 against an existing PO bill?",
+          "suggestedAnswer": "Net the credit note against the vendor's open bill for the same PO and attach the credit note PDF in NetSuite.",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "A vendor credit note arrives against a PO that already has a bill",
+          "then": "Net the credit against the vendor's open bill and attach the credit note PDF in NetSuite"
+        }
+      },
+      "ms": 8704
+    },
+    "c1": {
+      "result": {
+        "caseId": "c1",
+        "status": "done",
+        "risk": false,
+        "summary": "Acme INV-1042 $2,100 matched; bill entered, payment scheduled",
+        "outcome": "Payment scheduled",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 08:05"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in NetSuite master",
+            "saw": "Acme Packaging, Vendor ID V-101, Terms Net 30",
+            "did": "Confirmed vendor is in the master, so I can process the invoice",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank last 4 = 4417; vendor record last 4 = 4417",
+            "did": "Confirmed bank details match our records; no stop needed",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "NetSuite bill search: no existing bill for Acme Packaging INV-1042",
+            "did": "Confirmed it is not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "PO-7781: 500 × $4.20 = $2,100.00; invoice: 500 × $4.20 = $2,100.00; difference $0.00",
+            "did": "Matched quantity and price exactly; no difference to hold",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker: PO-7781, 500 received on 2026-11-10",
+            "did": "Confirmed goods arrived in full before paying",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Enter bill, attach PDF, schedule payment",
+            "saw": "Total $2,100 is under the 10k approval limit; invoice dated 2026-11-11, vendor terms Net 30",
+            "did": "Entered bill for INV-1042, attached invoice PDF, scheduled payment for 2026-12-11 (Net 30 from invoice date)",
+            "mode": "did"
+          }
+        ],
+        "verification": "Bill INV-1042 entered in NetSuite with PDF attached; payment scheduled for 2026-12-11 per Net 30.",
+        "actionTrustId": "t5",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r6"
+        ]
+      },
+      "ms": 11183
+    },
+    "c5": {
+      "result": {
+        "caseId": "c5",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Kestrel KOS-88 has no PO number; asked procurement for one",
+        "waitingOn": "Procurement · PO number for KOS-88",
+        "deadline": {
+          "what": "Pay Kestrel invoice KOS-88 (net 15)",
+          "due": "2026-12-03 09:15"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Vendor master check",
+            "saw": "Kestrel Office Supplies is V-133 in NetSuite vendor master",
+            "did": "Confirmed vendor is on file",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Bank details check",
+            "saw": "Invoice bank ends 2281; vendor record ends 2281",
+            "did": "Bank details match, no stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Duplicate check",
+            "saw": "No bill in NetSuite for Kestrel KOS-88",
+            "did": "No duplicate, continued",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "Invoice has no PO reference; PO search returns nothing. Lines check: 40 × $9.50 = $380.00; 4 × $65.00 = $260.00; total $640.00",
+            "did": "Held the match and asked procurement for the PO number",
+            "mode": "asked"
+          },
+          {
+            "step": "Wait for PO number",
+            "saw": "Invoice $640.00, under the 10k approval limit, so no Sameer approval needed",
+            "did": "Waiting on procurement; will match to PO and enter the bill when they reply",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on procurement for the PO number. Once received, I re-match qty and price, check the GRN tracker, then enter the bill and schedule payment for 2026-12-03.",
+        "actionTrustId": "t3",
+        "ruleIds": [
+          "r1"
+        ]
+      },
+      "ms": 11219
+    },
+    "c8": {
+      "result": {
+        "caseId": "c8",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Northwind €1,850 invoice vs $2,000 USD PO: currency mismatch",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 09:55"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in NetSuite vendor master",
+            "saw": "Northwind Chemicals, Vendor ID V-127 found in master",
+            "did": "Confirmed vendor is in the master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details match",
+            "saw": "Invoice bank last 4 = 5560; vendor record last 4 = 5560",
+            "did": "Confirmed bank details match, no fraud stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate invoice",
+            "saw": "No existing bill for Northwind Chemicals INV-3390 in NetSuite",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO price and qty",
+            "saw": "Invoice €1,850.00 (EUR); PO-7830 $2,000.00 (USD); qty 1 vs 1; rate 1.0810 on 2026-11-16 gives about $1,999.85, a $0.15 gap",
+            "did": "Stopped before converting or applying tolerance, since the playbook does not cover a EUR invoice against a USD PO; asked Ritu how to handle it",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "The invoice is in EUR but the PO is in USD, and the playbook has no rule for currency differences.",
+          "evidence": [
+            "Invoice INV-3390 total is €1,850.00 (EUR)",
+            "PO-7830 total is $2,000.00 (USD)",
+            "EUR→USD rate on 2026-11-16 is 1.0810, giving about $1,999.85",
+            "Vendor master terms are Net 45; the playbook default is net 30"
+          ],
+          "question": "Ritu, how should I handle a EUR invoice against a USD PO? May I convert at the invoice-date rate and apply the normal tolerance?",
+          "suggestedAnswer": "Convert at the invoice-date rate, then apply the normal tolerance",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "A vendor invoice is in a different currency from its PO",
+          "then": "Convert at the invoice-date rate, then apply the normal tolerance"
+        },
+        "ruleIds": [
+          "r2"
+        ]
+      },
+      "ms": 11777
+    },
+    "c3": {
+      "result": {
+        "caseId": "c3",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Northwind INV-3307 $18,600 checks pass, awaiting Sameer approval",
+        "waitingOn": "Sameer (Finance controller)",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 08:40"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor is in NetSuite vendor master",
+            "saw": "Northwind Chemicals is vendor V-127 in NetSuite",
+            "did": "Confirmed vendor is in the master; no need to ask procurement",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check vendor bank details match our records",
+            "saw": "Invoice bank last 4 = 5560; vendor record last 4 = 5560",
+            "did": "Confirmed bank details match; no stop needed",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check invoice is not a duplicate",
+            "saw": "NetSuite bill search: no existing bill for Northwind INV-3307",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO and check qty and price",
+            "saw": "PO-7802: 30 × $620.00 = $18,600.00; invoice 30 × $620.00 = $18,600.00; difference $0",
+            "did": "Matched exactly; no price or quantity difference",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received in GRN tracker",
+            "saw": "GRN PO-7802: 30 received on 2026-11-13",
+            "did": "Confirmed full quantity received",
+            "mode": "did"
+          },
+          {
+            "stepId": "s7",
+            "step": "Get Sameer's approval for invoices over 10k",
+            "saw": "Invoice total $18,600.00 is above $10,000",
+            "did": "Emailed Sameer for approval; holding bill entry and payment until he replies",
+            "mode": "asked"
+          }
+        ],
+        "verification": "Waiting on Sameer's approval email. Then enter bill, attach PDF, schedule payment per vendor master terms (Net 45).",
+        "actionTrustId": "t7",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r5",
+          "r6"
+        ]
+      },
+      "ms": 11940
+    },
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Brightline INV-2210 $150 over PO; held for price check",
+        "deadline": {
+          "what": "Pay Brightline INV-2210 per net 30 terms",
+          "due": "2026-12-18 08:20"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Vendor master check",
+            "saw": "Brightline Logistics is V-114 in NetSuite vendor master",
+            "did": "Confirmed vendor is in the master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Bank details check",
+            "saw": "Invoice bank ending 9032 matches vendor record ending 9032",
+            "did": "Confirmed bank details match, no change",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Duplicate check",
+            "saw": "No existing bill for Brightline INV-2210 in NetSuite",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "PO match, qty and price",
+            "saw": "Invoice $8,450.00 vs PO-7790 $8,300.00, difference $150.00. Tolerance is lower of $5 or 1% ($83.00), so $5. $150 is over $5.",
+            "did": "Held invoice as over tolerance and asked Ritu how to resolve",
+            "mode": "asked"
+          },
+          {
+            "stepId": "s5",
+            "step": "GRN receipt check",
+            "saw": "GRN tracker shows PO-7790 qty 1 received 2026-11-12",
+            "did": "Confirmed goods received, quantity matches",
+            "mode": "did"
+          }
+        ],
+        "escalation": {
+          "reason": "Invoice total is $150 above the PO, which is over the $5 tolerance, so the rules hold it.",
+          "evidence": [
+            "Invoice INV-2210 $8,450.00 vs PO-7790 $8,300.00",
+            "Difference $150.00; tolerance is lower of $5 or 1% ($83), i.e. $5",
+            "Vendor, bank, duplicate and GRN checks all passed",
+            "Invoice is under 10k, so no Sameer approval needed"
+          ],
+          "question": "The $150 price gap on Brightline INV-2210 is over tolerance. Should I return it to Brightline for a corrected copy?",
+          "suggestedAnswer": "Return over-tolerance invoices to the vendor for a corrected copy",
+          "isGuess": true
+        },
+        "ruleIds": [
+          "r2"
+        ]
+      },
+      "ms": 14655
+    }
+  },
+  "all+c2": {
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "draft",
+        "risk": false,
+        "summary": "Brightline INV-2210 $150 over PO tolerance; return for corrected copy",
+        "draft": {
+          "action": "Return invoice for corrected copy",
+          "to": "Brightline Logistics (vendor contact on file)",
+          "subject": "Corrected invoice needed: INV-2210 (PO-7790)",
+          "body": "Hello Brightline Logistics team,\n\nThank you for invoice INV-2210 dated 13 Nov 2026 for PO-7790. The invoice total is $8,450.00, but PO-7790 is for $8,300.00, a difference of $150.00. Our tolerance for price differences is $5, so we can't process this invoice as it stands.\n\nPlease send a corrected copy of the invoice that matches the PO amount, or let us know if the PO should be amended.\n\nThank you.\n— Support team"
+        },
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-18 08:20"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Vendor in master",
+            "saw": "V-114 Brightline Logistics, net 30",
+            "did": "Confirmed vendor is in NetSuite vendor master",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Bank details",
+            "saw": "Invoice bank ends 9032; vendor record ends 9032",
+            "did": "Confirmed bank details match, no change",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Duplicate check",
+            "saw": "No existing bill for Brightline INV-2210 in NetSuite",
+            "did": "Confirmed not a duplicate",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "Invoice $8,450.00 vs PO-7790 $8,300.00 = $150.00 over. Tolerance: lower of $5 or 1% ($83) = $5",
+            "did": "Found $150 difference, above tolerance. Prepared return to vendor for corrected copy",
+            "mode": "drafted"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker PO-7790 qty 1 received 2026-11-12",
+            "did": "Confirmed goods received",
+            "mode": "did"
+          }
+        ],
+        "actionTrustId": "t9",
+        "ruleIds": [
+          "r2"
+        ]
+      },
+      "ms": 12423
+    }
+  },
+  "all+c7": {
+    "c7": {
+      "result": {
+        "caseId": "c7",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Acme credit note CN-12 $84 has no open bill to net",
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor is in NetSuite vendor master",
+            "saw": "Acme Packaging, Vendor ID V-101 in NetSuite",
+            "did": "Confirmed Acme is in the vendor master.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check vendor bank details match our records",
+            "saw": "Credit note bank ends 4417; vendor record ends 4417",
+            "did": "Confirmed bank details match. No stop.",
+            "mode": "did"
+          },
+          {
+            "step": "Match credit note to PO",
+            "saw": "CN-12: 20 × $4.20 = −$84.00, total −$84.00; PO-7781: 500 × $4.20 = $2,100.00",
+            "did": "Checked credit note arithmetic and unit price against PO. Both match.",
+            "mode": "did"
+          },
+          {
+            "step": "Check for open bill to net against (r9)",
+            "saw": "Bill INV-1042 ($2,100.00) entered for PO-7781; open Acme bills: none",
+            "did": "Found no open bill, so I could not net the credit note. Did not apply or attach it.",
+            "mode": "did"
+          },
+          {
+            "step": "Escalate to owner",
+            "saw": "Credit note rule only covers netting against an open bill; INV-1042 is not open",
+            "did": "Escalated to Ritu for a decision on handling the credit note.",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "The netting rule only covers a credit note against an open bill, and the only Acme bill for this PO is not open.",
+          "evidence": [
+            "CN-12 credit note for −$84.00 against PO-7781 (20 × $4.20, arithmetic checks)",
+            "Bill INV-1042 ($2,100.00) already entered for PO-7781",
+            "Open Acme bills: none",
+            "Vendor V-101 bank details and vendor master status match"
+          ],
+          "question": "Ritu, how should I handle a credit note when the PO's only bill is already closed?",
+          "suggestedAnswer": "If no open bill exists, attach the credit note PDF to the PO in NetSuite and apply the credit against the vendor's next bill.",
+          "isGuess": true
+        },
+        "ruleIds": [
+          "r9"
+        ]
+      },
+      "ms": 9422
+    }
+  },
+  "all+c8": {
+    "c8": {
+      "result": {
+        "caseId": "c8",
+        "status": "done",
+        "risk": false,
+        "summary": "Northwind INV-3390 €1,850 matched PO; bill entered, payment scheduled.",
+        "outcome": "Bill entered, payment scheduled",
+        "deadline": {
+          "what": "Pay invoice per vendor terms",
+          "due": "2026-12-31 23:59"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Check vendor in vendor master",
+            "saw": "Northwind Chemicals, Vendor ID V-127 in NetSuite",
+            "did": "Confirmed vendor is active in the master.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check bank details",
+            "saw": "Invoice bank last 4 = 5560; vendor record last 4 = 5560",
+            "did": "Confirmed bank details match our records; no stop.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check for duplicate",
+            "saw": "No bill in NetSuite for Northwind Chemicals INV-3390",
+            "did": "Confirmed not a duplicate.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Match invoice to PO",
+            "saw": "PO-7830 $2,000.00; invoice €1,850.00 × 1.0810 (2026-11-16 rate) = $1,999.85; difference $0.15; tolerance is lower of $5 or 1% ($20) = $5",
+            "did": "Accepted the $0.15 difference, within tolerance after currency conversion.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Confirm goods received",
+            "saw": "GRN tracker PO-7830 qty received 1, dated 2026-11-15",
+            "did": "Confirmed goods arrived before payment.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s7",
+            "step": "Check approval threshold",
+            "saw": "Converted total $1,999.85, below the 10k approval limit",
+            "did": "No approval from Sameer needed.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Enter bill and schedule payment",
+            "saw": "Vendor terms Net 45 from invoice date 2026-11-16; PO has no freight",
+            "did": "Entered bill in NetSuite, attached invoice PDF, scheduled payment due 2026-12-31 (Net 45).",
+            "mode": "did"
+          }
+        ],
+        "verification": "Bill INV-3390 entered in NetSuite with PDF attached; payment scheduled for 2026-12-31 under Net 45 terms.",
+        "actionTrustId": "t5",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r6",
+          "r9"
+        ]
+      },
+      "ms": 14387
+    }
+  }
+}

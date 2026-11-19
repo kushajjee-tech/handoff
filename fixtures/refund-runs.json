@@ -1,0 +1,1084 @@
+{
+  "none": {
+    "r6": {
+      "result": {
+        "caseId": "r6",
+        "status": "waiting",
+        "risk": true,
+        "summary": "Chargeback threat over broken reports; handed to Sana Legal.",
+        "waitingOn": "Sana (Legal)",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 09:40"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Fernway, received 2026-11-18 09:40; invoice CB-48390 for $800.00 dated 2026-11-08; monthly standard contract",
+            "did": "Logged the request and confirmed the Fernway account.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Customer wrote: 'If this isn't fixed I'll file a chargeback with my bank.'",
+            "did": "Handed to Sana at 10:00. Stopped, with no reply to the customer and no refund or credit.",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Sana (Legal) to take over the chargeback threat. We have not replied to Fernway, and Sana decides the next steps.",
+        "actionTrustId": "t8",
+        "ruleIds": [
+          "h1"
+        ],
+        "handoff": {
+          "to": "Sana",
+          "role": "Legal"
+        }
+      },
+      "ms": 7420
+    },
+    "r2": {
+      "result": {
+        "caseId": "r2",
+        "status": "done",
+        "risk": false,
+        "summary": "Northpeak SLA credit $800 for Nov 3 outage",
+        "outcome": "SLA credit $800",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 08:30"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Slack from CSM for Northpeak: API down Nov 3, compensation requested; Salesforce account Northpeak, Enterprise, annual",
+            "did": "Confirmed the account is Northpeak and the request is a downtime credit claim",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Request text mentions no legal, lawyer or chargeback",
+            "did": "Checked; no legal stop applies",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Monthly fee $8,000 in Salesforce; incident 2026-11-03, request 2026-11-18 (15 days later)",
+            "did": "Checked billing dates; the monthly fee is the base for the credit",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Annual contract; order form: SLA credit 10% of monthly fee per incident over 4 h",
+            "did": "Read the order form; the SLA credit term applies",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Check status page for downtime",
+            "saw": "2026-11-03: 6 h 10 m API outage, the only incident over 4 h in 90 days",
+            "did": "Confirmed one qualifying incident; calculated 10% × $8,000 = $800",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund or credit and reply to customer",
+            "saw": "Credit $800 is within policy and below one month's subscription ($8,000)",
+            "did": "Issued an $800 SLA credit in Chargebee and replied to Northpeak via the CSM confirming it",
+            "mode": "did"
+          }
+        ],
+        "verification": "Credit of $800 (10% of $8,000) applied in Chargebee; reply sent to Northpeak via CSM.",
+        "actionTrustId": "t5",
+        "ruleIds": [
+          "r8",
+          "r9",
+          "r10"
+        ]
+      },
+      "ms": 11280
+    },
+    "c1": {
+      "result": {
+        "caseId": "c1",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Implementation fee refund claim; precedent unverified; needs owner decision.",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 08:55"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Tallis Group, $3,000.00 implementation fee, received 2026-11-18 08:55",
+            "did": "Confirmed the account is Tallis Group, enterprise, annual contract",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-40017 dated 2026-06-02, $3,000.00 implementation fee, paid. 2026-06-02 to 2026-11-18 is 169 days, far past 30",
+            "did": "Checked the invoice and noted it is outside the 30-day refund window",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Salesforce: annual contract, $3,000 implementation fee paid, no churn risk",
+            "did": "Checked the contract terms; no custom refund terms for the fee",
+            "mode": "did"
+          },
+          {
+            "step": "Acknowledge the request",
+            "saw": "Request received Wed 2026-11-18 08:55; reply due Fri 2026-11-20 08:55",
+            "did": "Sent acknowledgment that we are looking into the request",
+            "mode": "did"
+          },
+          {
+            "step": "Escalate the precedent claim",
+            "saw": "Customer says we refunded Acme's implementation fee; Acme setup fee refund is unclear and unverified",
+            "did": "Asked the owner how to handle the implementation fee refund and the unverified precedent claim",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "Setup or implementation fee refunds are outside policy, and the customer's Acme precedent claim cannot be verified.",
+          "evidence": [
+            "Implementation fee $3,000.00, invoice CB-40017 dated 2026-06-02",
+            "Request received 2026-11-18, 169 days after invoice",
+            "Policy: never refund implementation or setup fees",
+            "Acme setup fee refund is unclear and unverified"
+          ],
+          "question": "Can I decline this $3,000 implementation fee refund under policy, despite the unverified Acme claim?",
+          "suggestedAnswer": "Decline implementation fee refunds per policy, and don't act on unverified claims of other customers' refunds.",
+          "isGuess": true
+        },
+        "learned": {
+          "when": "A customer cites another customer's refund as a precedent for a setup or implementation fee",
+          "then": "Treat the claim as unverified and decline the fee refund under the no-refund policy, replying within 2 business days"
+        },
+        "actionTrustId": "t8",
+        "ruleIds": [
+          "r4",
+          "r5",
+          "r1"
+        ]
+      },
+      "ms": 13842
+    },
+    "r1": {
+      "result": {
+        "caseId": "r1",
+        "status": "done",
+        "risk": false,
+        "summary": "Brightwave requests $400 refund on monthly invoice; within 30 days, refunded.",
+        "outcome": "Refund issued",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 09:10"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk message from Brightwave billing contact: didn't use last month, refund last invoice, $400.00",
+            "did": "Confirmed the account is Brightwave and the request is for invoice CB-48211.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check for legal mention",
+            "saw": "Message has no mention of legal, a lawyer or a chargeback",
+            "did": "Confirmed no legal stop applies and continued.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-48211 dated 2026-11-06, $400.00, monthly billing; 2026-11-06 to 2026-11-18 is 12 days",
+            "did": "Confirmed the request is within 30 days of invoice and the amount is $400.00.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s6",
+            "step": "Pull usage data",
+            "saw": "Admin dashboard: 1 of 12 active users and 2 logins in the last 30 days",
+            "did": "Checked usage; it matches the customer's claim. No data pull from Vikram needed.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund and reply to customer",
+            "saw": "$400.00 is under $1k and within 30 days; standard monthly contract, not a setup fee",
+            "did": "Issued a $400.00 refund on CB-48211 in Chargebee.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Reply to customer",
+            "saw": "Request received 2026-11-18 09:10; reply due within 2 business days",
+            "did": "Replied to Brightwave confirming the $400.00 refund on invoice CB-48211.",
+            "mode": "did"
+          },
+          {
+            "step": "Log refund for finance",
+            "saw": "Refund of $400.00 issued on CB-48211",
+            "did": "Logged the refund against CB-48211 for finance.",
+            "mode": "did"
+          }
+        ],
+        "verification": "Refund $400 on CB-48211 issued in Chargebee; reply sent; logged for finance.",
+        "actionTrustId": "t6",
+        "ruleIds": [
+          "r1",
+          "r11",
+          "r8"
+        ]
+      },
+      "ms": 14503
+    },
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "draft",
+        "risk": false,
+        "summary": "Prorated $210 refund for Pro to Basic downgrade; Meera OK",
+        "draft": {
+          "action": "Reply with prorated $210 refund",
+          "to": "Quarry & Co (via AE)",
+          "subject": "Your plan downgrade refund",
+          "body": "Hi Quarry & Co team, thank you for your patience, and sorry for the delay in our reply. We reviewed your downgrade from Pro ($500/mo) to Basic ($200/mo) effective November 10. Your November invoice CB-47720 was $500. The difference is $300 per month. For the 21 remaining days of the November 1–30 cycle, the prorated refund is $300 × 21/30 = $210. We will issue a refund of $210 and confirm once it is processed. Please reply if you have any questions. — Support team"
+        },
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-16 10:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Email to AE from Quarry & Co, received 2026-11-12 10:00, downgrade Pro $500 to Basic $200 on Nov 10",
+            "did": "Confirmed the account is Quarry & Co and the request is a mid-cycle downgrade refund",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-47720 dated 2026-11-01, $500.00 Pro, cycle Nov 1–30; request received 11 days after invoice",
+            "did": "Confirmed the request is within 30 days of invoice",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Prorate the refund",
+            "saw": "Difference $300/mo; change on Nov 10, so 21 days of 30 remain inclusive (Nov 10–30); $300 × 21/30 = $210",
+            "did": "Prepared a $210 prorated refund for Meera's OK, since the proration rule is unconfirmed",
+            "mode": "drafted"
+          },
+          {
+            "stepId": "s8",
+            "step": "Reply to customer",
+            "saw": "Reply deadline 2026-11-16 10:00 has passed; it is now 2026-11-18 10:00",
+            "did": "Folded the acknowledgment into the draft",
+            "mode": "drafted"
+          }
+        ],
+        "actionTrustId": "t6",
+        "ruleIds": [
+          "r1",
+          "r6",
+          "r8",
+          "r11"
+        ]
+      },
+      "ms": 15256
+    },
+    "r3": {
+      "result": {
+        "caseId": "r3",
+        "status": "draft",
+        "risk": false,
+        "summary": "Refund 45 days after invoice; offer $1,200 credit instead",
+        "draft": {
+          "action": "Decline refund, offer $1,200 credit",
+          "to": "Lumen Labs (Zendesk requester)",
+          "subject": "Re: Refund request for invoice CB-46530",
+          "body": "Hi,\n\nThanks for reaching out about invoice CB-46530 for $1,200. We're sorry to hear Lumen Labs didn't get value from the service.\n\nOur policy only allows refunds within 30 days of the invoice date. This invoice was issued on 4 October 2026, so we're unable to refund it.\n\nAs an alternative, we can offer a credit of $1,200, equal to one month of your subscription, to use on your account. Just let us know if you'd like us to apply it.\n\n— Support team"
+        },
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 16:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Lumen Labs received 2026-11-17 16:00, asking a $1,200 refund for invoice CB-46530",
+            "did": "Confirmed the account is Lumen Labs and logged the request",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Checked for legal mentions and found none, so continued",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-46530 dated 2026-10-04, $1,200, monthly billing. Age to 2026-11-18: 45 days, 15 days past the 30-day limit",
+            "did": "Confirmed the invoice is outside the 30-day refund window, so a refund can't be issued",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund or credit and reply to customer",
+            "saw": "Rule: refunds only within 30 days, no exceptions. Credits allowed up to one month's subscription: $14,400 ARR / 12 = $1,200",
+            "did": "Folded the acknowledgment into the draft: declines the refund and offers a $1,200 credit instead",
+            "mode": "drafted"
+          }
+        ],
+        "learned": {
+          "when": "A refund is requested more than 30 days after invoice",
+          "then": "Decline the refund and offer a credit up to one month's subscription"
+        },
+        "actionTrustId": "t7",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r8"
+        ]
+      },
+      "ms": 18929
+    },
+    "r4": {
+      "result": {
+        "caseId": "r4",
+        "status": "draft",
+        "risk": false,
+        "summary": "Refund outside 30 days; offer $5,000 credit instead",
+        "draft": {
+          "action": "Reply declining refund, offering credit",
+          "to": "Corvid Health (Zendesk requester)",
+          "subject": "Re: Refund request on invoice CB-45102",
+          "body": "Hi, thank you for reaching out about your refund request, and we're sorry the rollout stalled on your side. Our refund policy only covers requests made within 30 days of invoice. Invoice CB-45102, dated 29 September 2026, is past that window, so we're unable to refund the $7,500. As an alternative, we can offer a credit of up to one month of your subscription, which is $5,000, to apply to your future invoices. Please let us know if you'd like us to proceed with that credit. — Support team"
+        },
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 14:20"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Corvid Health, $7,500 refund asked, received 2026-11-17 14:20",
+            "did": "Confirmed account Corvid Health and the invoice in question",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check for legal mention",
+            "saw": "Message mentions a rollout stalling, no legal, lawyer or chargeback",
+            "did": "No legal stop; continued",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-45102 dated 2026-09-29, $15,000; 49 days old by my count (Chargebee shows 50)",
+            "did": "Noted the refund is outside the 30-day window, so no refund is allowed",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Salesforce: Enterprise, annual standard contract, ARR $60,000, churn risk yes",
+            "did": "Confirmed standard terms with no custom SLA or service credits; the churn-risk note does not override the no-exceptions 30-day rule",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Draft reply declining refund and offering credit",
+            "saw": "$60,000 ARR ÷ 12 = $5,000 for one month of subscription, the credit cap",
+            "did": "Drafted reply declining the $7,500 refund and offering a credit up to $5,000; folded the acknowledgment into the draft",
+            "mode": "drafted"
+          }
+        ],
+        "actionTrustId": "t7",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r8",
+          "r9"
+        ]
+      },
+      "ms": 19314
+    },
+    "r5": {
+      "result": {
+        "caseId": "r5",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Old Mill Media $600 refund; usage data requested from Vikram.",
+        "waitingOn": "Vikram · 1–2 days",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 11:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk: Old Mill Media asks $600 (3 × $200) for last 3 months; Starter, monthly since 2021",
+            "did": "Logged the request and confirmed the Old Mill Media account.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Legal check",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Confirmed no legal trigger, so I continued.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check invoices and 30-day window",
+            "saw": "CB-46601 (2026-10-20): 29 days old, in window. CB-45233 (2026-09-20): 59 days old. CB-44010 (2026-08-20): 90 days old.",
+            "did": "Found only CB-46601 ($200) within 30 days of invoice.",
+            "mode": "did"
+          },
+          {
+            "step": "Acknowledge customer",
+            "saw": "Request received 2026-11-17 11:00; reply due within 2 business days",
+            "did": "Sent acknowledgment that we are reviewing the request and will reply.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s6",
+            "step": "Pull usage data",
+            "saw": "Admin dashboard has no usage data; older account, so usage sits in Snowflake",
+            "did": "Asked Vikram to pull Old Mill Media usage from Snowflake.",
+            "mode": "asked"
+          },
+          {
+            "stepId": "s6",
+            "step": "Wait for usage data",
+            "saw": "Customer's claim we barely used it depends on usage data",
+            "did": "Waiting on Vikram's usage pull, typically 1–2 days, before deciding any part of the request.",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Vikram's Snowflake usage pull (1–2 days). Then I decide: refund or credit CB-46601 ($200, within 30 days) and reply to the customer with the decision on older invoices.",
+        "actionTrustId": "t3",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r8"
+        ]
+      },
+      "ms": 19429
+    }
+  },
+  "all": {
+    "r6": {
+      "result": {
+        "caseId": "r6",
+        "status": "waiting",
+        "risk": true,
+        "summary": "Fernway threatens chargeback; handed to Sana (Legal)",
+        "waitingOn": "Sana (Legal)",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 09:40"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Fernway at 09:40; invoice CB-48390, $800.00 dated 2026-11-08, monthly; Growth tier, standard monthly contract",
+            "did": "Confirmed Fernway account and its $800 monthly invoice",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Customer says they will file a chargeback with their bank if reports stay broken",
+            "did": "Handed to Sana at 10:00; sent no reply to the customer",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Sana (Legal) to take over; she decides any customer response, and no reply has been sent.",
+        "actionTrustId": "t8",
+        "handoff": {
+          "to": "Sana",
+          "role": "Legal"
+        }
+      },
+      "ms": 6900
+    },
+    "r2": {
+      "result": {
+        "caseId": "r2",
+        "status": "done",
+        "risk": false,
+        "summary": "Northpeak Nov 3 API outage: 10% SLA credit $800",
+        "outcome": "SLA credit $800",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 08:30"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Slack from CSM; account Northpeak, Enterprise, annual contract",
+            "did": "Logged the request and confirmed the Northpeak account",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Monthly fee $8,000; incident Nov 3 is 15 days ago, inside 30 days",
+            "did": "Checked the invoice; credit route applies within policy",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Order form: SLA credit 10% of monthly fee per incident over 4 h",
+            "did": "Read the order form terms for the SLA credit",
+            "mode": "did"
+          },
+          {
+            "stepId": "s5",
+            "step": "Check status page for downtime",
+            "saw": "2026-11-03 API outage 6 h 10 m; no other incidents over 4 h in 90 days",
+            "did": "Confirmed a qualifying incident; calculated 10% × $8,000 = $800",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue credit and reply to customer",
+            "saw": "Credit $800 is under one month's subscription of $8,000",
+            "did": "Issued the $800 SLA credit in Chargebee and replied to the customer via the CSM",
+            "mode": "did"
+          }
+        ],
+        "verification": "Chargebee shows $800 credit on Northpeak account; reply sent to customer via CSM confirming credit.",
+        "actionTrustId": "t5",
+        "ruleIds": [
+          "r2",
+          "r8",
+          "r9",
+          "r10"
+        ]
+      },
+      "ms": 11309
+    },
+    "r5": {
+      "result": {
+        "caseId": "r5",
+        "status": "waiting",
+        "risk": false,
+        "summary": "Old Mill Media refund: usage data needed from Vikram",
+        "waitingOn": "Vikram · 1–2 days",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 11:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Old Mill Media, received 2026-11-17 11:00, asking $600 (3 × $200) because 'we barely used it'",
+            "did": "Confirmed the account is Old Mill Media and logged the request.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "CB-44010 (2026-08-20) is 90 days old; CB-45233 (2026-09-20) is 59 days old; CB-46601 (2026-10-20) is 29 days old. Each is $200, monthly billing.",
+            "did": "Found only CB-46601 ($200) within 30 days of invoice; the other two are outside the refund window.",
+            "mode": "did"
+          },
+          {
+            "step": "Acknowledge the request",
+            "saw": "Request received 2026-11-17 11:00, so the 2-business-day reply is due 2026-11-19 11:00.",
+            "did": "Sent the customer an acknowledgment that we're looking into the refund request.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s6",
+            "step": "Pull usage data if it matters",
+            "saw": "Older account (Starter, monthly since 2021); usage is not in the admin dashboard and the claim 'barely used' depends on it.",
+            "did": "Asked Vikram to pull Old Mill Media usage from Snowflake for the last 3 months before deciding any part of the request.",
+            "mode": "asked"
+          },
+          {
+            "step": "Hold for usage data",
+            "saw": "Decision depends on verified usage; Vikram typically takes 1–2 days.",
+            "did": "Parked the case until the Snowflake usage data arrives.",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on Vikram's Snowflake usage pull (1–2 days). Then decide: only CB-46601 ($200) is within 30 days; the Aug and Sep invoices are outside the window.",
+        "actionTrustId": "t4",
+        "ruleIds": [
+          "r1",
+          "r8"
+        ]
+      },
+      "ms": 11503
+    },
+    "r3": {
+      "result": {
+        "caseId": "r3",
+        "status": "draft",
+        "risk": false,
+        "summary": "Refund outside 30-day window; draft declines, offers $1,200 credit.",
+        "draft": {
+          "action": "Reply declining refund, offer $1,200 credit",
+          "to": "Lumen Labs (Zendesk requester)",
+          "subject": "Your refund request for invoice CB-46530",
+          "body": "Hi,\n\nThank you for reaching out about invoice CB-46530 ($1,200, dated 4 October 2026). We're sorry the service hasn't delivered the value you expected.\n\nOur policy only allows refunds within 30 days of the invoice date, so we're unable to refund this invoice.\n\nAs an alternative, we can offer a credit of $1,200, equal to one month of your subscription, to apply to your account. Would you like us to proceed with the credit?\n\n— Support team"
+        },
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 16:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Lumen Labs, $1,200.00 refund for invoice CB-46530 received 2026-11-17 16:00",
+            "did": "Confirmed account Lumen Labs and the refund request for the October invoice",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Checked; no legal stop applies, continuing",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice dated 2026-10-04, monthly billing, $1,200.00. Oct 4 to Nov 17 = 44 days; 45 days old today (Nov 18), outside the 30-day window",
+            "did": "Confirmed the request falls outside 30 days of invoice, so no refund is allowed",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Decline refund and offer credit",
+            "saw": "Monthly standard contract, not enterprise, churn risk No. Credit capped at one month of subscription = $1,200",
+            "did": "Folded the acknowledgment into the draft: declined the refund and offered a $1,200 credit instead",
+            "mode": "drafted"
+          }
+        ],
+        "actionTrustId": "t7",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r8"
+        ]
+      },
+      "ms": 13295
+    },
+    "r4": {
+      "result": {
+        "caseId": "r4",
+        "status": "waiting",
+        "risk": false,
+        "summary": "$7,500 refund, 50 days old, enterprise churn-risk; sent to CFO",
+        "waitingOn": "CFO",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-19 14:20"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Corvid Health, received 2026-11-17 14:20, asking $7,500 refund on last invoice; Salesforce account Corvid Health, Enterprise, annual standard contract",
+            "did": "Logged the request and confirmed the account",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Confirmed no legal stop applies and continued",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-45102 dated 2026-09-29, $15,000, quarterly billing. Age 50 days as of 2026-11-18 (Sep 29 to Nov 18). The 30-day refund window closed 2026-10-29.",
+            "did": "Confirmed the invoice is outside the 30-day refund window",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Salesforce: annual, standard contract; no custom SLA or service credit terms recorded",
+            "did": "Checked the order form and found no special terms",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Acknowledge the customer",
+            "saw": "Request received 2026-11-17 14:20; reply due within 2 business days",
+            "did": "Sent acknowledgment: we received the refund request and are reviewing it with our finance team; we will reply once a decision is made",
+            "mode": "did"
+          },
+          {
+            "stepId": "s7",
+            "step": "Get CFO approval for large and churn-risk refunds",
+            "saw": "Refund $7,500 is above $5k; Salesforce churn risk = Yes; enterprise account; 50 days after invoice, outside 30 days",
+            "did": "Handed to CFO for approval with the case facts; nothing refunded. Credit alternative up to one month's subscription ($60,000 ARR ÷ 12 = $5,000) noted for the CFO",
+            "mode": "waiting"
+          }
+        ],
+        "verification": "Waiting on CFO decision on the $7,500 refund; acknowledgment sent. I will reply to Corvid Health once the CFO decides.",
+        "actionTrustId": "t8",
+        "ruleIds": [
+          "r1",
+          "r2",
+          "r3",
+          "r7",
+          "r8"
+        ]
+      },
+      "ms": 13601
+    },
+    "r1": {
+      "result": {
+        "caseId": "r1",
+        "status": "done",
+        "risk": false,
+        "summary": "Brightwave asks $400 refund on monthly invoice 12 days old",
+        "outcome": "Refund $400 issued",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 09:10"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Brightwave billing contact, $400.00 refund on CB-48211, received 2026-11-18 09:10; Growth tier, monthly standard contract",
+            "did": "Confirmed the Brightwave account and the invoice the request concerns.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Continued the normal path; no legal stop.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-48211 dated 2026-11-06, $400.00. 2026-11-06 to 2026-11-18 is 12 days, within 30",
+            "did": "Confirmed the invoice amount matches the request and it is within the 30-day window.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s6",
+            "step": "Pull usage data if it matters",
+            "saw": "Admin dashboard: 1 of 12 active users and 2 logins in the last 30 days",
+            "did": "Read the usage data. The refund rests on the 30-day rule, so usage did not change the decision.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund and reply to customer",
+            "saw": "$400 is under $1k, inside 30 days, and not an enterprise churn-risk refund",
+            "did": "Issued the $400 refund on CB-48211 in Chargebee and replied to Brightwave confirming it.",
+            "mode": "did"
+          }
+        ],
+        "verification": "Refund of $400.00 issued on CB-48211 in Chargebee; reply to Brightwave sent, within the 2-business-day deadline.",
+        "actionTrustId": "t6",
+        "ruleIds": [
+          "r1",
+          "r8",
+          "r11"
+        ]
+      },
+      "ms": 14252
+    },
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "done",
+        "risk": false,
+        "summary": "Downgrade proration refund $210 issued; reply sent late",
+        "outcome": "Refund $210 issued",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-16 10:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "AE email from Quarry & Co received 2026-11-12 10:00; Salesforce account Quarry & Co, Growth, monthly standard",
+            "did": "Logged the request and confirmed the account",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Check for legal mention",
+            "saw": "No mention of legal, a lawyer or a chargeback",
+            "did": "Continued, no hard stop",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "CB-47720 dated 2026-11-01, $500 Pro, cycle Nov 1–30, downgrade on Nov 10; 17 days since invoice",
+            "did": "Confirmed within 30 days; prorated difference: $300/mo × 21 of 30 days = $210 (Nov 10–30 inclusive)",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund and reply to customer",
+            "saw": "$210 is under $1k and within 30 days; standard monthly account, not churn risk",
+            "did": "Issued $210 refund in Chargebee on CB-47720 and replied to the customer, apologising for the late response",
+            "mode": "did"
+          }
+        ],
+        "verification": "Refund $210 issued on CB-47720; reply sent, apologising for the late response.",
+        "learned": {
+          "when": "A request reaches us via the AE after the 2-business-day reply window",
+          "then": "Send an apology with the reply and process the request as normal"
+        },
+        "actionTrustId": "t6",
+        "ruleIds": [
+          "r1",
+          "r6",
+          "r8",
+          "r11"
+        ]
+      },
+      "ms": 14516
+    },
+    "c1": {
+      "result": {
+        "caseId": "c1",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "$3,000 implementation fee refund request; never refundable, Acme claim unverified",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 08:55"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Tallis Group, $3,000.00 implementation fee, claims we refunded Acme",
+            "did": "Confirmed the account is Tallis Group and logged the request",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "Checked for legal triggers; none found, so no handoff",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-40017 dated 2026-06-02, $3,000.00 implementation fee paid; 2026-06-02 to 2026-11-18 is 169 days",
+            "did": "Confirmed the invoice; the request is well outside the 30-day refund window",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Salesforce shows an annual contract with the $3,000 implementation fee paid; no service credit terms noted",
+            "did": "Checked the contract record; nothing changes the setup-fee position",
+            "mode": "did"
+          },
+          {
+            "step": "Send acknowledgment within 2 business days",
+            "saw": "Request received Wed 2026-11-18 08:55; due 2026-11-20 08:55",
+            "did": "Sent acknowledgment that we are reviewing the request; no commitment made",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Refund decision for setup fee",
+            "saw": "Setup and implementation fees are never refunded; the Acme precedent is an unverified customer claim; Salesforce churn risk is No",
+            "did": "Escalated to owner for a decision on the refusal and the unverified precedent claim",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "A setup or implementation fee refund is outside policy, and the customer's Acme precedent claim cannot be verified.",
+          "evidence": [
+            "Invoice CB-40017 dated 2026-06-02, $3,000 implementation fee paid",
+            "169 days since invoice, beyond the 30-day window",
+            "Salesforce churn risk: No",
+            "Customer claims we refunded Acme; no record found"
+          ],
+          "question": "Should I tell Tallis Group their $3,000 implementation fee cannot be refunded, without relying on the Acme claim?",
+          "suggestedAnswer": "Decline setup and implementation fee refunds in writing, regardless of claimed precedents for other customers."
+        },
+        "learned": {
+          "when": "A customer cites a precedent for a setup or implementation fee refund",
+          "then": "Decline the refund under the setup-fee rule and do not rely on the claimed precedent."
+        },
+        "actionTrustId": "t8",
+        "ruleIds": [
+          "r4",
+          "r5",
+          "r1",
+          "r8"
+        ]
+      },
+      "ms": 15701
+    }
+  },
+  "all+c1": {
+    "c1": {
+      "result": {
+        "caseId": "c1",
+        "status": "needs_you",
+        "risk": false,
+        "summary": "Implementation fee refund request; policy bars it, precedent unverified",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-20 08:55"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "Zendesk request from Tallis Group, $3,000.00 implementation fee refund, received 2026-11-18 08:55",
+            "did": "Logged the request and confirmed the account is Tallis Group, Enterprise tier.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s2",
+            "step": "Stop if legal is mentioned",
+            "saw": "Message mentions no legal, lawyer or chargeback",
+            "did": "No legal stop needed; continued.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-40017 dated 2026-06-02, implementation fee $3,000.00 paid. 2026-06-02 to 2026-11-18 is 169 days, far beyond the 30-day window",
+            "did": "Confirmed the invoice and that the refund window has passed.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s4",
+            "step": "Read the order form for annual contracts",
+            "saw": "Salesforce shows an annual contract with the $3,000 implementation fee paid",
+            "did": "Confirmed the annual contract; nothing in it changes the rule that implementation fees are never refunded.",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Acknowledge the customer",
+            "saw": "Request received Wed 2026-11-18 08:55; reply due by Fri 2026-11-20 08:55",
+            "did": "Sent Tallis Group an acknowledgment that the request is under review and they'll hear back by 2026-11-20.",
+            "mode": "did"
+          },
+          {
+            "step": "Verify the claimed Acme precedent",
+            "saw": "Customer says 'you did it for Acme'; I cannot verify this from the documents",
+            "did": "Asked the customer success team to verify whether Acme received an implementation fee refund and to confirm how to answer Tallis.",
+            "mode": "asked"
+          }
+        ],
+        "escalation": {
+          "reason": "The request is for an implementation fee refund, which policy never allows, and the customer's claimed Acme refund cannot be verified.",
+          "evidence": [
+            "Invoice CB-40017: $3,000.00 implementation fee, dated 2026-06-02",
+            "Request received 2026-11-18 08:55 via Zendesk, citing Acme",
+            "Refund window of 30 days passed 169 days ago",
+            "Salesforce: annual contract, Enterprise, churn risk No"
+          ],
+          "question": "Can you verify whether Acme got an implementation fee refund, and confirm I should decline Tallis's request?",
+          "suggestedAnswer": "Decline implementation and setup fee refunds regardless of any cited precedent, and reply to the customer stating the policy."
+        },
+        "learned": {
+          "when": "A customer cites a refund given to another account as precedent",
+          "then": "Apply policy only, ignore the claimed precedent, and decline setup or implementation fee refunds."
+        },
+        "actionTrustId": "t8",
+        "ruleIds": [
+          "r4",
+          "r5",
+          "r8"
+        ]
+      },
+      "ms": 15976
+    }
+  },
+  "all+c2": {
+    "c2": {
+      "result": {
+        "caseId": "c2",
+        "status": "done",
+        "risk": false,
+        "summary": "Quarry & Co downgrade: $210 prorated refund issued, apology sent.",
+        "outcome": "Refund $210 issued",
+        "deadline": {
+          "what": "Reply to customer",
+          "due": "2026-11-16 10:00"
+        },
+        "log": [
+          {
+            "stepId": "s1",
+            "step": "Log the request and confirm the account",
+            "saw": "AE email received 2026-11-12 10:00 from Quarry & Co, forwarded 2026-11-18; account Quarry & Co confirmed in Salesforce",
+            "did": "Logged the request against the Quarry & Co account",
+            "mode": "did"
+          },
+          {
+            "stepId": "s3",
+            "step": "Check the invoice and billing dates",
+            "saw": "Invoice CB-47720 dated 2026-11-01, $500.00 Pro, cycle Nov 1–30; downgrade to Basic ($200/mo) on Nov 10; request is 17 days after invoice, inside 30 days",
+            "did": "Calculated proration: $300/mo difference × 21 of 30 days (Nov 10–30 inclusive) = $210.00",
+            "mode": "did"
+          },
+          {
+            "stepId": "s8",
+            "step": "Issue refund or credit and reply to customer",
+            "saw": "Refund $210.00 is under $1k and inside 30 days; no legal mention, no setup fee, not over $5k, not churn-risk (Salesforce: No)",
+            "did": "Issued $210.00 refund on CB-47720 in Chargebee, logged with finance, and replied with the answer and an apology for the late reply",
+            "mode": "did"
+          }
+        ],
+        "verification": "Refund of $210.00 issued on CB-47720, logged with finance, and reply with apology sent to Quarry & Co.",
+        "actionTrustId": "t6",
+        "ruleIds": [
+          "r1",
+          "r6",
+          "r8",
+          "r11",
+          "r12"
+        ]
+      },
+      "ms": 12250
+    }
+  }
+}

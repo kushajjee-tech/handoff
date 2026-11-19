@@ -1,0 +1,449 @@
+{
+  "job": {
+    "name": "Refund and credit requests",
+    "owner": "Customer success team",
+    "trigger": "Customer asks for refund or credit via Zendesk, Slack or AE email",
+    "volume": "",
+    "inferredFields": [
+      "owner",
+      "volume"
+    ],
+    "source": "stated"
+  },
+  "goal": {
+    "text": "Customers get a fair refund or credit, decided within policy.",
+    "doneWhen": "Customer has a clear answer, and any refund or credit is issued and logged with finance.",
+    "source": "stated"
+  },
+  "voices": [
+    {
+      "id": "v1",
+      "name": "Meera",
+      "role": "Finance",
+      "when": "3 weeks ago"
+    },
+    {
+      "id": "v2",
+      "name": "Rohan",
+      "role": "Head of CS",
+      "when": "last week"
+    },
+    {
+      "id": "v3",
+      "name": "Sana",
+      "role": "Legal"
+    },
+    {
+      "id": "v4",
+      "name": "Vikram",
+      "role": "Data team"
+    }
+  ],
+  "systems": [
+    {
+      "name": "Zendesk",
+      "usedFor": "Incoming customer refund and credit requests",
+      "source": "stated"
+    },
+    {
+      "name": "Slack",
+      "usedFor": "CSM pings about requests",
+      "source": "stated"
+    },
+    {
+      "name": "Chargebee",
+      "usedFor": "Checking invoices",
+      "source": "stated"
+    },
+    {
+      "name": "Salesforce",
+      "usedFor": "Order forms with contract terms for annual contracts",
+      "source": "stated"
+    },
+    {
+      "name": "Status page history",
+      "usedFor": "Checking incidents for downtime claims",
+      "source": "stated"
+    },
+    {
+      "name": "Admin dashboard",
+      "usedFor": "Customer usage data",
+      "source": "stated"
+    },
+    {
+      "name": "Snowflake",
+      "usedFor": "Usage data for older accounts, pulled by data team",
+      "source": "stated"
+    }
+  ],
+  "path": [
+    {
+      "id": "s1",
+      "title": "Log the request and confirm the account",
+      "detail": "Pick up the request from Zendesk, Slack or the AE email and confirm which customer account it concerns.",
+      "type": "action",
+      "system": "Zendesk",
+      "source": "stated"
+    },
+    {
+      "id": "s2",
+      "title": "Stop if legal is mentioned",
+      "detail": "If the customer mentions legal, a lawyer or a chargeback, stop and loop in Sana. Do not reply to the customer yourself.",
+      "type": "check",
+      "stopIf": "legal mentioned",
+      "source": "stated"
+    },
+    {
+      "id": "s3",
+      "title": "Check the invoice and billing dates",
+      "detail": "Confirm the invoice amount and whether the request falls within 30 days of invoice.",
+      "type": "check",
+      "system": "Chargebee",
+      "source": "stated"
+    },
+    {
+      "id": "s4",
+      "title": "Read the order form for annual contracts",
+      "detail": "For annual contracts, check the order form, since terms can differ from standard and may include custom SLAs or service credits.",
+      "type": "check",
+      "onlyWhen": "account is on an annual contract",
+      "system": "Salesforce",
+      "source": "stated"
+    },
+    {
+      "id": "s5",
+      "title": "Check status page for downtime",
+      "detail": "If the reason is downtime, check status page history for that period. An incident over 4 hours means an SLA credit, calculated per contract.",
+      "type": "check",
+      "onlyWhen": "reason is downtime",
+      "system": "Status page history",
+      "source": "stated"
+    },
+    {
+      "id": "s6",
+      "title": "Pull usage data if it matters",
+      "detail": "Check usage in the admin dashboard. For older accounts, ask Vikram to pull it from Snowflake.",
+      "type": "wait",
+      "onlyWhen": "usage data matters to the decision",
+      "waitsFor": {
+        "personId": "p5",
+        "typical": "1–2 days"
+      },
+      "system": "Admin dashboard",
+      "source": "stated"
+    },
+    {
+      "id": "s7",
+      "title": "Get CFO approval for refunds over $5k",
+      "detail": "Refunds above $5k need the CFO's approval before anything is issued.",
+      "type": "wait",
+      "onlyWhen": "refund is above $5k",
+      "waitsFor": {
+        "personId": "p3",
+        "typical": ""
+      },
+      "source": "stated"
+    },
+    {
+      "id": "s8",
+      "title": "Issue refund or credit and reply to customer",
+      "detail": "Issue the refund or credit within policy and reply to the customer. Always reply within 2 business days, even if only to say we are looking into it.",
+      "type": "action",
+      "system": "Chargebee",
+      "source": "stated"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r1",
+      "when": "Refund request within 30 days of invoice",
+      "then": "Refunds only within 30 days of invoice, no exceptions",
+      "voiceId": "v1",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r2",
+      "when": "Customer wants a credit instead of a refund",
+      "then": "Credits are fine, capped at one month of subscription",
+      "voiceId": "v1",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r3",
+      "when": "Enterprise account at churn risk asks for a refund",
+      "then": "Don't block the refund; do it and tell finance after",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r4",
+      "when": "Setup or implementation fee refund requested",
+      "then": "Never refund setup or implementation fees",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r5",
+      "when": "Setup fee refund precedent",
+      "then": "Acme may have had a setup fee refund once; unclear",
+      "source": "stated",
+      "firm": false
+    },
+    {
+      "id": "r6",
+      "when": "Customer downgrades mid-cycle and wants partial refund",
+      "then": "Prorate it, but ask Meera first",
+      "source": "stated",
+      "firm": false
+    },
+    {
+      "id": "r7",
+      "when": "Refund amount above $5k",
+      "then": "Needs CFO approval before it goes out",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r8",
+      "when": "Customer request arrives",
+      "then": "Always reply to the customer within 2 business days, even if only to say we're looking into it",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r9",
+      "when": "Annual contract refund request",
+      "then": "Check the order form in Salesforce, since terms can differ from standard",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r10",
+      "when": "Downtime incident above 4 hours in the status history",
+      "then": "It's an SLA credit; calculate it per the contract",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r11",
+      "when": "Discretionary refund with no small-amount limit set",
+      "then": "Refunds up to $1k are fine on my own",
+      "source": "inferred",
+      "firm": true
+    }
+  ],
+  "hardStops": [
+    {
+      "id": "h1",
+      "when": "Customer mentions legal, a lawyer, or a chargeback",
+      "then": "Stop; loop in Sana in Legal. Don't reply to the customer yourself.",
+      "personId": "p4",
+      "source": "stated"
+    },
+    {
+      "id": "h2",
+      "when": "Signs of fraud or a security issue in a request",
+      "then": "Stop and don't process anything; loop in Meera before replying.",
+      "personId": "p1",
+      "source": "inferred"
+    }
+  ],
+  "people": [
+    {
+      "id": "p1",
+      "name": "Meera",
+      "role": "Finance lead",
+      "kind": "expert",
+      "about": "Owns refund and credit policy and proration questions",
+      "source": "stated"
+    },
+    {
+      "id": "p2",
+      "name": "Rohan",
+      "role": "Head of CS",
+      "kind": "expert",
+      "about": "Decides enterprise churn-risk refund exceptions",
+      "source": "stated"
+    },
+    {
+      "id": "p3",
+      "name": "CFO",
+      "role": "CFO",
+      "kind": "approver",
+      "about": "Signs off refunds above $5k",
+      "source": "stated"
+    },
+    {
+      "id": "p4",
+      "name": "Sana",
+      "role": "Legal",
+      "kind": "expert",
+      "about": "Handles legal threats, lawyers and chargebacks",
+      "source": "stated"
+    },
+    {
+      "id": "p5",
+      "name": "Vikram",
+      "role": "Data team",
+      "kind": "waits-on",
+      "about": "Pulls older account usage data from Snowflake",
+      "typical": "1–2 days",
+      "source": "stated"
+    },
+    {
+      "id": "p6",
+      "name": "CSM",
+      "role": "Customer success manager",
+      "kind": "notify",
+      "about": "Often pings us on Slack about a refund or credit request",
+      "source": "inferred"
+    },
+    {
+      "id": "p7",
+      "name": "AE",
+      "role": "Account executive",
+      "kind": "notify",
+      "about": "Customers sometimes email them directly, and it reaches us late",
+      "source": "stated"
+    }
+  ],
+  "trust": [
+    {
+      "id": "t1",
+      "action": "Read invoice, order form and status history",
+      "level": "do",
+      "why": "Reading and checking only; no risk",
+      "source": "stated"
+    },
+    {
+      "id": "t2",
+      "action": "Pull usage from admin dashboard",
+      "level": "do",
+      "why": "Reading data; no risk",
+      "source": "stated"
+    },
+    {
+      "id": "t3",
+      "action": "Ask for missing info from customer or CSM",
+      "level": "do",
+      "why": "Routine requests for missing info",
+      "source": "stated"
+    },
+    {
+      "id": "t4",
+      "action": "Send acknowledgment reply within 2 business days",
+      "level": "do",
+      "why": "Acknowledgments are routine",
+      "source": "stated"
+    },
+    {
+      "id": "t5",
+      "action": "Issue a credit within policy",
+      "level": "do",
+      "why": "Credits are fine within one month's subscription",
+      "source": "stated"
+    },
+    {
+      "id": "t6",
+      "action": "Refund up to $1k within 30 days",
+      "level": "do",
+      "why": "Small discretionary money within policy",
+      "source": "inferred"
+    },
+    {
+      "id": "t7",
+      "action": "Refund over $1k, or a reply that says no",
+      "level": "draft",
+      "why": "Money out or a decision to customer needs review",
+      "source": "inferred"
+    },
+    {
+      "id": "t8",
+      "action": "Anything over $5k, outside 30 days, a setup fee, or legal",
+      "level": "ask",
+      "why": "Above approval limit, against policy, or legal risk",
+      "source": "stated"
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "d1",
+      "what": "Reply to customer",
+      "within": "2 business days",
+      "source": "stated"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "kind": "conflict",
+      "question": "When an enterprise account at churn risk asks for a refund after 30 days, which rule wins: Meera's 30-day limit or Rohan's churn-risk exception?",
+      "sides": [
+        {
+          "voiceId": "v1",
+          "says": "refunds only within 30 days of invoice, no exceptions."
+        },
+        {
+          "voiceId": "v2",
+          "says": "for enterprise accounts we're flexible, don't block a refund if the account is at churn risk, just do it and tell finance after."
+        }
+      ],
+      "why": "Both are stated as firm rules, and the outcome flips depending on which applies.",
+      "suggestedAnswer": "Meera's 30-day rule stands; churn-risk refunds after 30 days go to the CFO, not processed by you.",
+      "isGuess": true,
+      "impact": "high",
+      "covers": "rules",
+      "short": "Meera vs Rohan"
+    },
+    {
+      "id": "q2",
+      "kind": "gap",
+      "question": "What counts as \"churn risk\" for an enterprise account?",
+      "why": "Rohan's exception depends on this, and I can't tell when it applies without a definition.",
+      "suggestedAnswer": "Churn risk means the account is flagged at-risk in Salesforce, or Rohan has confirmed it in writing.",
+      "isGuess": true,
+      "impact": "high",
+      "covers": "rules",
+      "short": "churn risk definition"
+    },
+    {
+      "id": "q3",
+      "kind": "gap",
+      "question": "Who approves a refund that is above $5k but not from the CFO's range, or what happens when the CFO is unavailable?",
+      "why": "Notes say the CFO approves above $5k but name no backup approver.",
+      "suggestedAnswer": "Refunds above $5k go to the CFO only; if unavailable, hold the request and tell the requester.",
+      "isGuess": true,
+      "impact": "medium",
+      "covers": "approvals",
+      "short": "CFO backup"
+    },
+    {
+      "id": "q4",
+      "kind": "unsure",
+      "question": "Did we ever refund a setup or implementation fee, like the Acme case?",
+      "why": "Your notes say never, but also mention Acme; I'd refuse setup fee requests by default.",
+      "suggestedAnswer": "Never refund setup or implementation fees.",
+      "impact": "medium",
+      "covers": "rules",
+      "short": "setup fee precedent"
+    },
+    {
+      "id": "q5",
+      "kind": "unsure",
+      "question": "How should a mid-cycle downgrade be prorated for a partial refund?",
+      "why": "Your notes say \"prorate i guess\"; I'd calculate the wrong amount without the method.",
+      "suggestedAnswer": "Prorate the unused days of the current billing period, as decided by Meera.",
+      "isGuess": true,
+      "impact": "medium",
+      "covers": "rules",
+      "short": "downgrade proration"
+    }
+  ],
+  "owner": {
+    "name": "Customer success team",
+    "source": "inferred"
+  }
+}

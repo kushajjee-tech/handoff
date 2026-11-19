@@ -1,0 +1,65 @@
+{
+  "c1": {
+    "answer": "Decline setup and implementation fee refunds in writing, regardless of claimed precedents for other customers.",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r5",
+          "when": "Setup or implementation fee refund requested, including any past precedent",
+          "then": "Decline setup and implementation fee refunds in writing, regardless of claimed precedents for other customers.",
+          "firm": true,
+          "fromQuestionId": "teach-c1",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 5005
+  },
+  "keep:c1": {
+    "answer": "A customer cites a precedent for a setup or implementation fee refund → Decline the refund under the setup-fee rule and do not rely on the claimed precedent.",
+    "patch": {
+      "path": [],
+      "rules": [],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 3168
+  },
+  "keep:c2": {
+    "answer": "A request reaches us via the AE after the 2-business-day reply window → Send an apology with the reply and process the request as normal",
+    "patch": {
+      "path": [],
+      "rules": [
+        {
+          "id": "r12",
+          "when": "Request reaches us via the AE after the 2-business-day reply window has passed",
+          "then": "Send an apology with the reply and process the request as normal",
+          "firm": true,
+          "fromQuestionId": "teach-c2",
+          "source": "answered"
+        }
+      ],
+      "hardStops": [],
+      "people": [],
+      "trust": [],
+      "deadlines": [],
+      "goal": null,
+      "newQuestions": [],
+      "resolvesCaseIds": []
+    },
+    "ms": 4502
+  }
+}

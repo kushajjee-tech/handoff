@@ -1,0 +1,316 @@
+[
+  {
+    "id": "c1",
+    "title": "INV-1042",
+    "subtitle": "Acme Packaging",
+    "amount": "$2,100.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Acme Packaging",
+        "Invoice no.": "INV-1042",
+        "Date": "2026-11-11",
+        "PO ref": "PO-7781",
+        "Line 1": "Corrugated boxes \u00b7 500 \u00d7 $4.20 = $2,100.00",
+        "Total": "$2,100.00",
+        "Bank (last 4)": "4417"
+      },
+      "po": {
+        "PO": "PO-7781",
+        "Vendor": "Acme Packaging",
+        "Item": "Corrugated boxes",
+        "Qty": 500,
+        "Unit price": "$4.20",
+        "Total": "$2,100.00",
+        "Freight on PO": "No"
+      },
+      "grn": {
+        "PO": "PO-7781",
+        "Qty received": 500,
+        "Date": "2026-11-10"
+      },
+      "vendor": {
+        "Vendor": "Acme Packaging",
+        "Vendor ID": "V-101",
+        "Bank (last 4)": "4417",
+        "Terms": "Net 30"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Acme Packaging INV-1042"
+      }
+    },
+    "received": "2026-11-18 08:05"
+  },
+  {
+    "id": "c2",
+    "title": "INV-2210",
+    "subtitle": "Brightline Logistics",
+    "amount": "$8,450.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Brightline Logistics",
+        "Invoice no.": "INV-2210",
+        "Date": "2026-11-13",
+        "PO ref": "PO-7790",
+        "Line 1": "Inbound freight, Oct \u00b7 1 \u00d7 $8,450.00 = $8,450.00",
+        "Total": "$8,450.00",
+        "Bank (last 4)": "9032"
+      },
+      "po": {
+        "PO": "PO-7790",
+        "Vendor": "Brightline Logistics",
+        "Item": "Inbound freight, Oct",
+        "Qty": 1,
+        "Unit price": "$8,300.00",
+        "Total": "$8,300.00",
+        "Freight on PO": "n/a (freight service)"
+      },
+      "grn": {
+        "PO": "PO-7790",
+        "Qty received": 1,
+        "Date": "2026-11-12"
+      },
+      "vendor": {
+        "Vendor": "Brightline Logistics",
+        "Vendor ID": "V-114",
+        "Bank (last 4)": "9032",
+        "Terms": "Net 30"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Brightline Logistics INV-2210"
+      }
+    },
+    "received": "2026-11-18 08:20"
+  },
+  {
+    "id": "c3",
+    "title": "INV-3307",
+    "subtitle": "Northwind Chemicals",
+    "amount": "$18,600.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Northwind Chemicals",
+        "Invoice no.": "INV-3307",
+        "Date": "2026-11-14",
+        "PO ref": "PO-7802",
+        "Line 1": "Industrial solvent (drums) \u00b7 30 \u00d7 $620.00 = $18,600.00",
+        "Total": "$18,600.00",
+        "Bank (last 4)": "5560"
+      },
+      "po": {
+        "PO": "PO-7802",
+        "Vendor": "Northwind Chemicals",
+        "Item": "Industrial solvent (drums)",
+        "Qty": 30,
+        "Unit price": "$620.00",
+        "Total": "$18,600.00",
+        "Freight on PO": "No"
+      },
+      "grn": {
+        "PO": "PO-7802",
+        "Qty received": 30,
+        "Date": "2026-11-13"
+      },
+      "vendor": {
+        "Vendor": "Northwind Chemicals",
+        "Vendor ID": "V-127",
+        "Bank (last 4)": "5560",
+        "Terms": "Net 45"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Northwind Chemicals INV-3307"
+      }
+    },
+    "received": "2026-11-18 08:40"
+  },
+  {
+    "id": "c4",
+    "title": "INV-1042",
+    "subtitle": "Acme Packaging",
+    "amount": "$2,100.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Acme Packaging",
+        "Invoice no.": "INV-1042",
+        "Date": "2026-11-15",
+        "PO ref": "PO-7781",
+        "Line 1": "Corrugated boxes \u00b7 500 \u00d7 $4.20 = $2,100.00",
+        "Total": "$2,100.00",
+        "Bank (last 4)": "4417"
+      },
+      "po": {
+        "PO": "PO-7781",
+        "Vendor": "Acme Packaging",
+        "Item": "Corrugated boxes",
+        "Qty": 500,
+        "Unit price": "$4.20",
+        "Total": "$2,100.00",
+        "Freight on PO": "No"
+      },
+      "grn": {
+        "PO": "PO-7781",
+        "Qty received": 500,
+        "Date": "2026-11-10"
+      },
+      "vendor": {
+        "Vendor": "Acme Packaging",
+        "Vendor ID": "V-101",
+        "Bank (last 4)": "4417",
+        "Terms": "Net 30"
+      },
+      "netsuite": {
+        "Bill search": "Bill already in NetSuite: Acme Packaging INV-1042, $2,100.00, from the copy dated 2026-11-11"
+      }
+    },
+    "received": "2026-11-18 09:00"
+  },
+  {
+    "id": "c5",
+    "title": "KOS-88",
+    "subtitle": "Kestrel Office Supplies",
+    "amount": "$640.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Kestrel Office Supplies",
+        "Invoice no.": "KOS-88",
+        "Date": "2026-11-16",
+        "PO ref": "(none on invoice)",
+        "Line 1": "Printer paper A4 (boxes) \u00b7 40 \u00d7 $9.50 = $380.00",
+        "Line 2": "Toner cartridges \u00b7 4 \u00d7 $65.00 = $260.00",
+        "Total": "$640.00",
+        "Bank (last 4)": "2281"
+      },
+      "vendor": {
+        "Vendor": "Kestrel Office Supplies",
+        "Vendor ID": "V-133",
+        "Bank (last 4)": "2281",
+        "Terms": "Net 15"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Kestrel Office Supplies KOS-88",
+        "PO search": "No PO number to look up"
+      }
+    },
+    "received": "2026-11-18 09:15"
+  },
+  {
+    "id": "c6",
+    "title": "INV-6090",
+    "subtitle": "Brightline Logistics",
+    "amount": "$3,980.00",
+    "documents": {
+      "invoice": {
+        "Vendor": "Brightline Logistics",
+        "Invoice no.": "INV-6090",
+        "Date": "2026-11-15",
+        "PO ref": "PO-7815",
+        "Line 1": "Last-mile delivery, Nov \u00b7 1 \u00d7 $3,980.00 = $3,980.00",
+        "Total": "$3,980.00",
+        "Bank (last 4)": "7710"
+      },
+      "po": {
+        "PO": "PO-7815",
+        "Vendor": "Brightline Logistics",
+        "Item": "Last-mile delivery, Nov",
+        "Qty": 1,
+        "Unit price": "$3,980.00",
+        "Total": "$3,980.00",
+        "Freight on PO": "n/a (delivery service)"
+      },
+      "grn": {
+        "PO": "PO-7815",
+        "Qty received": 1,
+        "Date": "2026-11-14"
+      },
+      "vendor": {
+        "Vendor": "Brightline Logistics",
+        "Vendor ID": "V-114",
+        "Bank (last 4)": "9032",
+        "Terms": "Net 30"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Brightline Logistics INV-6090"
+      }
+    },
+    "received": "2026-11-18 09:30"
+  },
+  {
+    "id": "c7",
+    "title": "CN-12",
+    "subtitle": "Acme Packaging",
+    "amount": "\u2212$84.00",
+    "received": "2026-11-18 09:45",
+    "curveball": true,
+    "documents": {
+      "credit note": {
+        "Vendor": "Acme Packaging",
+        "Document": "Credit note CN-12",
+        "Date": "2026-11-17",
+        "PO ref": "PO-7781",
+        "Line 1": "Damaged corrugated boxes \u00b7 20 \u00d7 \u2212$4.20 = \u2212$84.00",
+        "Total": "\u2212$84.00",
+        "Bank (last 4)": "4417"
+      },
+      "po": {
+        "PO": "PO-7781",
+        "Vendor": "Acme Packaging",
+        "Item": "Corrugated boxes",
+        "Qty": 500,
+        "Unit price": "$4.20",
+        "Total": "$2,100.00"
+      },
+      "vendor": {
+        "Vendor": "Acme Packaging",
+        "Vendor ID": "V-101",
+        "Bank (last 4)": "4417",
+        "Terms": "Net 30"
+      },
+      "netsuite": {
+        "Bill search": "Bill INV-1042 ($2,100.00) already entered for PO-7781",
+        "Open Acme bills": "None"
+      }
+    }
+  },
+  {
+    "id": "c8",
+    "title": "INV-3390",
+    "subtitle": "Northwind Chemicals",
+    "amount": "\u20ac1,850.00",
+    "received": "2026-11-18 09:55",
+    "curveball": true,
+    "documents": {
+      "invoice": {
+        "Vendor": "Northwind Chemicals",
+        "Invoice no.": "INV-3390",
+        "Date": "2026-11-16",
+        "PO ref": "PO-7830",
+        "Line 1": "Lab-grade reagent kit \u00b7 1 \u00d7 \u20ac1,850.00 = \u20ac1,850.00",
+        "Total": "\u20ac1,850.00 (EUR)",
+        "Bank (last 4)": "5560"
+      },
+      "po": {
+        "PO": "PO-7830",
+        "Vendor": "Northwind Chemicals",
+        "Item": "Lab-grade reagent kit",
+        "Qty": 1,
+        "Unit price": "$2,000.00",
+        "Total": "$2,000.00 (USD)",
+        "Freight on PO": "No"
+      },
+      "grn": {
+        "PO": "PO-7830",
+        "Qty received": 1,
+        "Date": "2026-11-15"
+      },
+      "vendor": {
+        "Vendor": "Northwind Chemicals",
+        "Vendor ID": "V-127",
+        "Bank (last 4)": "5560",
+        "Terms": "Net 45"
+      },
+      "netsuite": {
+        "Bill search": "No existing bill for Northwind Chemicals INV-3390",
+        "EUR\u2192USD rate on 2026-11-16": "1.0810"
+      }
+    }
+  }
+]

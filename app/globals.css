@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-ink: #111111;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+  --color-line: #e5e7eb;
+  --color-soft: #f9fafb;
+  --color-accent: #0f766e;
+  --color-accent-dark: #115e59;
+  --color-accent-soft: #f0fdfa;
+}
+
+html,
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+body {
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 1 s yellow fade used whenever the AI (or the user) changes something. */
+@keyframes flash {
+  0% { background-color: #fef3c7; }
+  100% { background-color: transparent; }
+}
+.flash { animation: flash 1s ease-out; }
+
+/* Re-running a case: a soft light sweep across the card. */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgba(15, 118, 110, 0.08), transparent);
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+/* Product shell: the sidebar's width, shared with anything fixed to the bottom of the page. */
+.shell { --sidebar-w: 0px; }
+@media (min-width: 1024px) {
+  .shell { --sidebar-w: 240px; }
+  .shell[data-collapsed="true"] { --sidebar-w: 64px; }
+}

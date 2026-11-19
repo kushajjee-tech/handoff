@@ -1,0 +1,368 @@
+{
+  "job": {
+    "name": "Vendor invoices (AP)",
+    "owner": "Ritu",
+    "trigger": "Invoice arrives at ap@ inbox or via WhatsApp",
+    "volume": "~ daily",
+    "inferredFields": [
+      "volume"
+    ],
+    "source": "stated"
+  },
+  "goal": {
+    "text": "Pay vendor invoices correctly and on time",
+    "doneWhen": "Bill entered in NetSuite with PDF attached and payment scheduled",
+    "source": "inferred"
+  },
+  "voices": [
+    {
+      "id": "v1",
+      "name": "Sameer",
+      "role": "Finance controller"
+    },
+    {
+      "id": "v2",
+      "name": "Ritu",
+      "role": ""
+    }
+  ],
+  "systems": [
+    {
+      "name": "ap@ inbox",
+      "usedFor": "Receiving vendor invoices, mostly as PDF",
+      "source": "stated"
+    },
+    {
+      "name": "WhatsApp",
+      "usedFor": "Some vendors send invoices to Rahul, who forwards them",
+      "source": "stated"
+    },
+    {
+      "name": "NetSuite",
+      "usedFor": "Vendor master, POs, bills and payment scheduling",
+      "source": "stated"
+    },
+    {
+      "name": "GRN tracker",
+      "usedFor": "Shared sheet where the warehouse logs goods received",
+      "source": "stated"
+    }
+  ],
+  "path": [
+    {
+      "id": "s1",
+      "title": "Check vendor is in NetSuite vendor master",
+      "detail": "If the vendor is not in the master, do not process the invoice. Ask procurement.",
+      "type": "check",
+      "stopIf": "not in vendor master",
+      "system": "NetSuite",
+      "source": "stated"
+    },
+    {
+      "id": "s2",
+      "title": "Check vendor bank details match our records",
+      "detail": "If the bank details differ from what we hold, stop and call the vendor to verify, as this is usually fraud.",
+      "type": "check",
+      "stopIf": "bank details changed",
+      "system": "NetSuite",
+      "source": "stated"
+    },
+    {
+      "id": "s3",
+      "title": "Check invoice is not a duplicate",
+      "detail": "Duplicates are common, so confirm this invoice has not already been entered.",
+      "type": "check",
+      "stopIf": "duplicate found",
+      "system": "NetSuite",
+      "source": "stated"
+    },
+    {
+      "id": "s4",
+      "title": "Match invoice to PO and check qty and price",
+      "detail": "Find the PO number on the invoice and match quantity and price in NetSuite. Small differences like rounding are acceptable.",
+      "type": "check",
+      "system": "NetSuite",
+      "source": "stated"
+    },
+    {
+      "id": "s5",
+      "title": "Confirm goods received in GRN tracker",
+      "detail": "Check the GRN tracker shows the goods actually arrived before paying.",
+      "type": "check",
+      "system": "GRN tracker",
+      "source": "stated"
+    },
+    {
+      "id": "s6",
+      "title": "Ask buyer about freight not on PO",
+      "detail": "If freight is added to the invoice but the PO has no freight, ask the buyer before continuing.",
+      "type": "wait",
+      "onlyWhen": "freight added and PO has none",
+      "waitsFor": {
+        "personId": "p3",
+        "typical": ""
+      },
+      "source": "stated"
+    },
+    {
+      "id": "s7",
+      "title": "Get Sameer's approval for invoices over 10k",
+      "detail": "Invoices above 10k need approval from Sameer by email before entering the bill.",
+      "type": "wait",
+      "onlyWhen": "invoice above 10k",
+      "waitsFor": {
+        "personId": "p1",
+        "typical": ""
+      },
+      "system": "email",
+      "source": "stated"
+    },
+    {
+      "id": "s8",
+      "title": "Enter bill, attach PDF and schedule payment",
+      "detail": "Enter the bill in NetSuite, attach the invoice PDF, and schedule payment per vendor terms, usually net 30.",
+      "type": "action",
+      "system": "NetSuite",
+      "source": "stated"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r1",
+      "when": "Invoice has no PO number, or the vendor is not in the vendor master",
+      "then": "Do not process it; ask procurement first.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r2",
+      "when": "Invoice and PO differ by a few dollars of rounding",
+      "then": "That small difference is acceptable.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r3",
+      "when": "Same invoice arrives more than once",
+      "then": "Watch for duplicates and do not enter it twice.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r4",
+      "when": "Invoice adds freight and the PO has no freight line",
+      "then": "Ask the buyer before processing the freight.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r5",
+      "when": "Invoice total is above 10k",
+      "then": "Get Sameer's approval by email before scheduling payment.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    },
+    {
+      "id": "r6",
+      "when": "Goods have not appeared as received in the GRN tracker",
+      "then": "Do not enter the bill as payable yet.",
+      "source": "inferred",
+      "firm": true
+    },
+    {
+      "id": "r7",
+      "when": "Payment terms are not stated on the invoice",
+      "then": "Schedule payment using the usual net 30 terms.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": false
+    },
+    {
+      "id": "r8",
+      "when": "Invoices arrive by WhatsApp to Rahul",
+      "then": "Rahul forwards them to the ap@ inbox for processing.",
+      "voiceId": "v2",
+      "source": "stated",
+      "firm": true
+    }
+  ],
+  "hardStops": [
+    {
+      "id": "h1",
+      "when": "Vendor bank details differ from what we have on file",
+      "then": "Stop. Do not pay. Call the vendor using a known number, and tell Sameer.",
+      "personId": "p1",
+      "source": "stated"
+    }
+  ],
+  "people": [
+    {
+      "id": "p1",
+      "name": "Sameer",
+      "role": "Finance controller",
+      "kind": "approver",
+      "about": "Approves invoices above 10k by email",
+      "source": "stated"
+    },
+    {
+      "id": "p2",
+      "name": "Procurement",
+      "role": "Vendor master owner",
+      "kind": "expert",
+      "about": "Adds vendors to NetSuite and confirms vendor status",
+      "source": "stated"
+    },
+    {
+      "id": "p3",
+      "name": "Buyer",
+      "role": "Purchasing contact",
+      "kind": "expert",
+      "about": "Confirms freight charges when the PO has none",
+      "source": "stated"
+    },
+    {
+      "id": "p4",
+      "name": "Warehouse",
+      "role": "Receiving team",
+      "kind": "waits-on",
+      "about": "Updates GRN tracker when goods actually arrive",
+      "source": "stated"
+    },
+    {
+      "id": "p5",
+      "name": "Rahul",
+      "role": "Forwards WhatsApp invoices",
+      "kind": "notify",
+      "about": "Forwards vendor invoices sent to him by WhatsApp",
+      "source": "stated"
+    }
+  ],
+  "trust": [
+    {
+      "id": "t1",
+      "action": "Read invoices and check vendor master",
+      "level": "do",
+      "why": "Reading and checking is low risk",
+      "source": "stated"
+    },
+    {
+      "id": "t2",
+      "action": "Match invoice to PO and GRN",
+      "level": "do",
+      "why": "Checking only, no money moves",
+      "source": "stated"
+    },
+    {
+      "id": "t3",
+      "action": "Ask for missing PO or GRN details",
+      "level": "do",
+      "why": "Routine request for missing information",
+      "source": "stated"
+    },
+    {
+      "id": "t4",
+      "action": "Enter bill in NetSuite and attach PDF",
+      "level": "do",
+      "why": "Routine entry when all checks pass",
+      "source": "inferred"
+    },
+    {
+      "id": "t5",
+      "action": "Schedule payment up to 10k",
+      "level": "do",
+      "why": "Routine payment within the approval limit",
+      "source": "inferred"
+    },
+    {
+      "id": "t6",
+      "action": "Ask procurement to add a vendor",
+      "level": "draft",
+      "why": "Message to a colleague, reviewed before sending",
+      "source": "inferred"
+    },
+    {
+      "id": "t7",
+      "action": "Pay invoice above 10k",
+      "level": "ask",
+      "why": "Above approval limit, needs Sameer",
+      "source": "stated"
+    },
+    {
+      "id": "t8",
+      "action": "Pay or change details when bank details differ",
+      "level": "ask",
+      "why": "Possible fraud, always stop and escalate",
+      "source": "stated"
+    },
+    {
+      "id": "t9",
+      "action": "Reject or return invoice to vendor",
+      "level": "draft",
+      "why": "Message to a vendor, reviewed before sending",
+      "source": "inferred"
+    }
+  ],
+  "deadlines": [
+    {
+      "id": "d1",
+      "what": "Pay invoice per vendor terms",
+      "within": "30 days (net 30, usually)",
+      "source": "stated"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "kind": "gap",
+      "question": "What counts as a duplicate invoice, and what do I do when I find one?",
+      "why": "Duplicates arrive often; without a test I can't tell a resend from a second bill.",
+      "suggestedAnswer": "Same vendor and same invoice number already in NetSuite means duplicate; do not enter it, and reply to the sender only if the notes say so.",
+      "isGuess": true,
+      "impact": "high",
+      "covers": "rules",
+      "short": "duplicate invoices"
+    },
+    {
+      "id": "q2",
+      "kind": "gap",
+      "question": "How much counts as a 'small difference' on price or quantity, and what happens above that?",
+      "why": "Rounding is OK, but I need a number to decide when a mismatch blocks payment.",
+      "suggestedAnswer": "Within $5 or 1% of the PO total, whichever is lower, is accepted; anything larger is held.",
+      "isGuess": true,
+      "impact": "high",
+      "covers": "rules",
+      "short": "price tolerance"
+    },
+    {
+      "id": "q3",
+      "kind": "gap",
+      "question": "If the PO has no freight line but the invoice does, who decides, and who do I ask?",
+      "why": "Freight appears often; I need to know whether to hold the invoice or approve it.",
+      "suggestedAnswer": "Hold the invoice and ask the buyer for the PO to be amended before entering the bill.",
+      "isGuess": true,
+      "impact": "medium",
+      "covers": "rules",
+      "short": "unplanned freight"
+    },
+    {
+      "id": "q4",
+      "kind": "unsure",
+      "question": "Who is the backup approver when Sameer is out for invoices over 10k?",
+      "why": "You said Sameer approves over 10k; without a backup, large bills stall.",
+      "suggestedAnswer": "Sameer is the only approver for invoices over 10k; hold them until he replies by email.",
+      "isGuess": true,
+      "impact": "medium",
+      "covers": "approvals",
+      "short": "approver backup"
+    }
+  ],
+  "owner": {
+    "name": "Ritu",
+    "source": "inferred"
+  }
+}
