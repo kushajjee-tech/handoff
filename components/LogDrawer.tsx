@@ -10,7 +10,7 @@ import { useState } from "react";
 const MODE: Record<LogMode, { label: string; cls: string; icon: React.ReactNode }> = {
   did: { label: "did", cls: "bg-emerald-50 text-emerald-700", icon: <Check className="h-3 w-3" strokeWidth={3} /> },
   drafted: { label: "drafted", cls: "bg-violet-50 text-violet-700", icon: <PencilLine className="h-3 w-3" /> },
-  asked: { label: "asked", cls: "bg-amber-50 text-amber-800", icon: <span className="text-[11px] leading-none font-bold">?</span> },
+  asked: { label: "asked", cls: "bg-amber-50 text-amber-800", icon: <span className="text-[0.6875rem] leading-none font-bold">?</span> },
   waiting: { label: "waiting", cls: "bg-blue-50 text-blue-700", icon: <Hourglass className="h-3 w-3" /> },
 };
 
@@ -109,7 +109,7 @@ export function LogDrawer({
                   <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
                     <Hand className="h-4 w-4" /> I need you
                   </div>
-                  <p className="mt-2 text-[15px]">{r.escalation.reason}</p>
+                  <p className="mt-2 text-[0.9375rem]">{r.escalation.reason}</p>
                   <ul className="mt-2 space-y-1">
                     {r.escalation.evidence.map((e) => (
                       <li key={e} className="flex gap-2 text-sm text-muted">
@@ -118,9 +118,9 @@ export function LogDrawer({
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-3 text-[15px] font-medium">{r.escalation.question}</p>
+                  <p className="mt-3 text-[0.9375rem] font-medium">{r.escalation.question}</p>
                   {children ?? (
-                    <div className="mt-3 rounded-lg border border-accent/15 bg-white px-3 py-2 text-[15px]">
+                    <div className="mt-3 rounded-lg border border-accent/15 bg-white px-3 py-2 text-[0.9375rem]">
                       {r.escalation.suggestedAnswer}
                     </div>
                   )}
@@ -140,7 +140,7 @@ export function LogDrawer({
                     >
                       {MODE[l.mode]?.icon ?? i + 1}
                     </span>
-                    <div className="min-w-0 text-[15px] leading-snug">
+                    <div className="min-w-0 text-[0.9375rem] leading-snug">
                       <div className="font-medium">
                         {stepTitle(l)} <span className="text-xs font-normal text-faint">· {MODE[l.mode]?.label}</span>
                       </div>
@@ -158,7 +158,7 @@ export function LogDrawer({
               </ol>
 
               {r.status === "waiting" && !handoffOwner(r) ? (
-                <div className="mt-5 flex gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-[15px] text-blue-900">
+                <div className="mt-5 flex gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-[0.9375rem] text-blue-900">
                   <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                   <span>
                     Waiting on {r.waitingOn ?? "a reply"}
@@ -167,7 +167,7 @@ export function LogDrawer({
                 </div>
               ) : (
                 r.verification && (
-                  <div className="mt-5 flex gap-2.5 rounded-lg bg-emerald-50 px-3 py-2.5 text-[15px] text-emerald-900">
+                  <div className="mt-5 flex gap-2.5 rounded-lg bg-emerald-50 px-3 py-2.5 text-[0.9375rem] text-emerald-900">
                     <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{r.verification}</span>
                   </div>
@@ -240,7 +240,7 @@ function HandoffBox({ r, owner }: { r: RunResult; owner: string }) {
   return (
     <div className="mb-6 rounded-xl border border-red-200 bg-red-50/60 p-4">
       <div className="text-sm font-semibold text-red-800">{handoffLine(r, owner)}</div>
-      <p className="mt-1.5 text-[15px]">{r.summary}</p>
+      <p className="mt-1.5 text-[0.9375rem]">{r.summary}</p>
       {r.verification && <p className="mt-1 text-sm text-muted">{r.verification}</p>}
       {override ? (
         <p className="mt-3 text-sm font-medium text-red-800">I&apos;ll always stop on this — a person signs it off.</p>

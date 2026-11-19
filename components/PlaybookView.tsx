@@ -98,7 +98,7 @@ export function PlaybookView({
       </div>
 
       <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
+        <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
           {ctaNote && <p className="text-center text-sm text-muted">{ctaNote}</p>}
           <Button size="lg" variant={ctaPrimary ? "primary" : "secondary"} disabled={ctaBusy} onClick={onDryRun}>
             Run a dry run on {caseCount} cases <ArrowRight className="h-4 w-4" />
@@ -131,10 +131,10 @@ function JobHeader({ pb, onChange, flash }: { pb: Playbook; onChange: Change; fl
 
   return (
     <div className="mb-5">
-      <h1 className={`text-[28px] leading-tight font-semibold tracking-tight ${flash.has("job.name") ? "flash" : ""}`}>
+      <h1 className={`text-[1.75rem] leading-tight font-semibold tracking-tight ${flash.has("job.name") ? "flash" : ""}`}>
         <EditableText value={pb.job.name} onSave={(v) => setField("name", v)} />
       </h1>
-      <div className="mt-2 flex flex-col items-start gap-y-1.5 text-[15px] text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+      <div className="mt-2 flex flex-col items-start gap-y-1.5 text-[0.9375rem] text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
         {meta.map(({ f, label }) => (
           <span key={f} className={`inline-flex items-center gap-1.5 rounded-md ${flash.has(`job.${f}`) ? "flash" : ""}`}>
             <span>{label}:</span>
@@ -143,7 +143,7 @@ function JobHeader({ pb, onChange, flash }: { pb: Playbook; onChange: Change; fl
           </span>
         ))}
       </div>
-      <div className={`mt-3 flex items-start gap-2 rounded-md text-[15px] ${flash.has("goal") ? "flash" : ""}`}>
+      <div className={`mt-3 flex items-start gap-2 rounded-md text-[0.9375rem] ${flash.has("goal") ? "flash" : ""}`}>
         <Target className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <span className="min-w-0 flex-1">
           <span className="text-muted">Goal: </span>
@@ -267,7 +267,7 @@ function TypicalPath({ pb, onChange, flash }: { pb: Playbook; onChange: Change; 
                     transition={{ duration: 0.18 }}
                     className="overflow-hidden"
                   >
-                    <div className="px-4 pb-3.5 pl-[76px] text-[15px] leading-relaxed text-muted">
+                    <div className="px-4 pb-3.5 pl-[76px] text-[0.9375rem] leading-relaxed text-muted">
                       <EditableText multiline value={s.detail} onSave={(v) => update(s.id, { detail: v })} />
                       {s.system && <span className="ml-2 text-sm text-faint">· {s.system}</span>}
                     </div>
@@ -321,12 +321,12 @@ function TrustColumns({ pb, onChange, flash }: { pb: Playbook; onChange: Change;
                     onClick={() => cycle(t.id)}
                     title="Click to change"
                     aria-label={`${t.action}: ${TRUST[t.level].label}. Click to change.`}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${chip} ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-left text-[0.8125rem] leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${chip} ${
                       flash.has(t.id) ? "flash" : ""
                     }`}
                   >
                     {t.action}
-                    {t.source === "inferred" && <span className="ml-1 text-[11px] opacity-50">· inferred</span>}
+                    {t.source === "inferred" && <span className="ml-1 text-[0.6875rem] opacity-50">· inferred</span>}
                   </motion.button>
                 ))}
                 {items.length === 0 && <span className="px-1 text-xs text-faint">Nothing here</span>}
@@ -432,7 +432,7 @@ function Sections({
                         value={draftThen}
                         onChange={(e) => setDraftThen(e.target.value)}
                         onFocus={(e) => e.currentTarget.select()}
-                        className="block w-full resize-none rounded-lg border border-accent/50 px-3 py-2 text-[15px] outline-none ring-2 ring-accent/10"
+                        className="block w-full resize-none rounded-lg border border-accent/50 px-3 py-2 text-[0.9375rem] outline-none ring-2 ring-accent/10"
                       />
                       <Button className="h-8 px-3 text-sm" onClick={() => saveRule(r.id)}>
                         Save
@@ -609,7 +609,7 @@ function Item({
   onConfirm: () => void;
 }) {
   return (
-    <li id={id} className={`flex items-start gap-3 px-4 py-2.5 text-[15px] leading-relaxed ${flash ? "flash" : ""}`}>
+    <li id={id} className={`flex items-start gap-3 px-4 py-2.5 text-[0.9375rem] leading-relaxed ${flash ? "flash" : ""}`}>
       <span className="min-w-0 flex-1">{children}</span>
       <span className="mt-0.5">
         <SourceTag source={source} onConfirm={onConfirm} />

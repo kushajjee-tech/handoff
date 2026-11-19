@@ -41,7 +41,7 @@ export default function Overview() {
       sub: attention.length ? `${needsN} need you · ${draftN} ${draftN === 1 ? "draft" : "drafts"}` : "All clear",
       sample: false,
     },
-    { label: "Accuracy in supervised runs", value: `${ACCURACY}%`, sub: "Approved without edits", sample: true },
+    { label: "Accuracy in supervised runs", value: `${ACCURACY}%`, sub: "No edits needed", sample: true },
   ];
 
   return (
@@ -52,7 +52,7 @@ export default function Overview() {
         action={
           <Link
             href="/employee/new"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-[15px] font-medium text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-[0.9375rem] font-medium text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus className="h-4 w-4" /> Hand off a new job
           </Link>
@@ -65,8 +65,8 @@ export default function Overview() {
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm text-muted">{t.label}</span>
             </div>
-            <div className="mt-2 text-[32px] leading-none font-semibold tracking-tight">{t.value}</div>
-            <div className="mt-2 flex min-h-5 items-center gap-2 text-xs text-faint">
+            <div className="mt-2 text-[2rem] leading-none font-semibold tracking-tight">{t.value}</div>
+            <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
               {t.sub && <span>{t.sub}</span>}
               {t.sample && <SampleTag />}
             </div>
@@ -74,8 +74,8 @@ export default function Overview() {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section className={`${card} p-5`}>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section className={`${card} min-w-0 p-5`}>
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Cases handled, last 7 days</h2>
             <SampleTag />
@@ -83,7 +83,7 @@ export default function Overview() {
           <LineChart values={days} />
         </section>
 
-        <section className={`${card} flex flex-col p-5`}>
+        <section className={`${card} flex min-w-0 flex-col p-5`}>
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Needs your attention</h2>
             {attention.length > 0 && (

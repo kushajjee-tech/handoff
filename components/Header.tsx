@@ -30,12 +30,12 @@ export function Header({
 }) {
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-6 max-md:justify-end">
-        <div className="hidden min-w-0 items-center gap-2.5 md:flex">
-          <span className="truncate text-[17px] font-semibold tracking-tight">{title}</span>
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-6 max-xl:justify-end">
+        <div className="hidden min-w-0 items-center gap-2.5 xl:flex">
+          <span className="truncate text-[1.0625rem] font-semibold tracking-tight">{title}</span>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           <ol className="flex items-center gap-1 sm:gap-2">
             {STEPS.map((s, i) => {
               const done = s.key < current || (s.key <= reached && s.key !== current);
@@ -63,14 +63,14 @@ export function Header({
                     >
                       {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : s.key}
                     </span>
-                    <span className="hidden sm:inline">{s.label}</span>
+                    <span className="hidden whitespace-nowrap sm:inline">{s.label}</span>
                   </button>
                 </li>
               );
             })}
           </ol>
           {showReset && (
-            <button type="button" onClick={onReset} className="text-sm text-muted hover:text-ink">
+            <button type="button" onClick={onReset} className="text-sm whitespace-nowrap text-muted hover:text-ink">
               Start over
             </button>
           )}

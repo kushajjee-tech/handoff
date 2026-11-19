@@ -28,7 +28,7 @@ export function Toast({ msg, onDone }: { msg: ToastMsg | null; onDone: () => voi
           exit={{ opacity: 0, y: 12 }}
           transition={{ duration: 0.2 }}
           role="status"
-          className="fixed inset-x-0 bottom-24 z-[60] mx-auto flex w-fit max-w-[calc(100%-32px)] items-center gap-3 rounded-xl bg-ink px-4 py-3 text-[15px] text-white shadow-lg"
+          className="fixed inset-x-0 bottom-24 z-[60] mx-auto flex w-fit max-w-[calc(100%-32px)] items-center gap-3 rounded-xl bg-ink px-4 py-3 text-[0.9375rem] text-white shadow-lg"
         >
           <Sparkles className="h-4 w-4 shrink-0 text-emerald-300" />
           <span>{msg.text}</span>

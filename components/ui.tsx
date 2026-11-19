@@ -3,7 +3,7 @@ import { forwardRef } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const variants: Record<Variant, string> = {
   primary: "bg-accent text-white hover:bg-accent-dark disabled:bg-gray-200 disabled:text-gray-400",
@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   ghost: "text-muted hover:text-ink hover:bg-soft",
 };
 
-const sizes = { md: "h-10 px-4 text-[15px]", lg: "h-12 px-6 text-base" };
+const sizes = { md: "h-10 px-4 text-[0.9375rem]", lg: "h-12 px-6 text-base" };
 
 export const Button = forwardRef<
   HTMLButtonElement,

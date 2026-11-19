@@ -53,7 +53,7 @@ export function ExplainStep({
 
   return (
     <section className="mx-auto max-w-[760px] px-6 pt-16 pb-24 sm:pt-20">
-      <h1 className="text-[40px] leading-[1.1] font-semibold tracking-tight">Explain a job once.</h1>
+      <h1 className="text-[2.5rem] leading-[1.1] font-semibold tracking-tight">Explain a job once.</h1>
       <p className="mt-3 text-lg text-muted [text-wrap:balance]">
         I&apos;ll turn it into a playbook an AI employee can run — then prove it on real-looking cases.
       </p>
@@ -74,7 +74,7 @@ export function ExplainStep({
           }}
           placeholder="Tell me how this job is done — the way you'd explain it to a new hire. Messy is fine."
           rows={5}
-          className={`block w-full resize-none rounded-t-xl bg-transparent px-5 pt-4 pb-2 text-[15px] leading-relaxed outline-none placeholder:text-faint ${
+          className={`block w-full resize-none rounded-t-xl bg-transparent px-5 pt-4 pb-2 text-[0.9375rem] leading-relaxed outline-none placeholder:text-faint ${
             building ? "text-muted" : ""
           }`}
         />
@@ -94,7 +94,7 @@ export function ExplainStep({
       ) : (
           <motion.div key="below" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {notice && (
-              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink">
+              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink">
                 <Sparkles className="h-4 w-4 shrink-0 text-accent" />
                 {notice.text}
                 {notice.action && (
@@ -160,7 +160,7 @@ function BuildProgress({ dataReady, onDone }: { dataReady: boolean; onDone: () =
             initial={{ opacity: 0, x: -4 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.2 }}
-            className="flex w-80 items-center justify-between text-[15px]"
+            className="flex w-80 items-center justify-between text-[0.9375rem]"
           >
             <span className={i < done ? "text-ink" : "text-ink"}>{line}</span>
             {i < done ? (

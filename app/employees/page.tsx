@@ -23,7 +23,7 @@ export default function EmployeesPage() {
               href={`/employee/${e.id}`}
               className="group flex min-h-[176px] flex-col rounded-xl border border-line bg-white p-5 transition-colors hover:border-accent/50 hover:bg-accent-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <div className="text-[17px] font-semibold tracking-tight">{e.name}</div>
+              <div className="text-[1.0625rem] font-semibold tracking-tight">{e.name}</div>
               <div className="text-muted">{e.job}</div>
               <div className="mt-4 flex items-center gap-2 text-sm font-medium">
                 <Dot tone={s.status.tone} />

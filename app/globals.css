@@ -12,6 +12,11 @@
   --color-accent-soft: #f0fdfa;
 }
 
+/* A touch larger than the browser default: every rem-based size (Tailwind text, spacing) scales with it. */
+html {
+  font-size: 17px;
+}
+
 html,
 body {
   background: #ffffff;
@@ -19,7 +24,7 @@ body {
 }
 
 body {
-  font-size: 15px;
+  font-size: 0.9375rem;
   -webkit-font-smoothing: antialiased;
 }
 

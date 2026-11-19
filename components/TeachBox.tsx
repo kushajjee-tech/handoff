@@ -36,7 +36,7 @@ export function TeachBox({
 
   if (r.guardNote) {
     return (
-      <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[15px] text-red-900">
+      <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[0.9375rem] text-red-900">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
         <span>{r.guardNote}</span>
       </div>
@@ -62,10 +62,10 @@ export function TeachBox({
               setEditing(false);
             }
           }}
-          className="block w-full resize-none rounded-lg border border-accent/50 bg-white px-3 py-2 text-[15px] leading-relaxed outline-none ring-2 ring-accent/10"
+          className="block w-full resize-none rounded-lg border border-accent/50 bg-white px-3 py-2 text-[0.9375rem] leading-relaxed outline-none ring-2 ring-accent/10"
         />
       ) : (
-        <div className="rounded-lg border border-accent/15 bg-white px-3 py-2 text-[15px] leading-relaxed">
+        <div className="rounded-lg border border-accent/15 bg-white px-3 py-2 text-[0.9375rem] leading-relaxed">
           {suggested}
         </div>
       )}

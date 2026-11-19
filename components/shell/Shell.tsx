@@ -239,7 +239,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Search className="h-4 w-4" />
                 <span className="flex-1 text-left">Search…</span>
-                <kbd className="rounded border border-line bg-white px-1.5 py-px text-[11px] font-medium text-muted">⌘K</kbd>
+                <kbd className="rounded border border-line bg-white px-1.5 py-px text-[0.6875rem] font-medium text-muted">⌘K</kbd>
               </button>
               <button
                 type="button"
@@ -367,7 +367,7 @@ function WorkspaceSwitcher({ compact, onSoon }: { compact: boolean; onSoon: (t?:
         <div role="menu" className="absolute top-11 left-0 z-50 w-60 rounded-xl border border-line bg-white p-1.5 shadow-lg">
           <div className="px-2 py-1 text-xs font-medium text-faint">Workspaces</div>
           <button type="button" role="menuitem" onClick={close} className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-sm hover:bg-soft">
-            <span className="grid h-5 w-5 place-items-center rounded bg-accent text-[11px] font-semibold text-white">N</span>
+            <span className="grid h-5 w-5 place-items-center rounded bg-accent text-[0.6875rem] font-semibold text-white">N</span>
             <span className="flex-1 text-left">{ME.workspace}</span>
             <Check className="h-4 w-4 text-accent" />
           </button>
@@ -482,7 +482,7 @@ function Notifications({
       >
         <Bell className="h-4.5 w-4.5" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.625rem] font-semibold text-white">
             {unread}
           </span>
         )}
@@ -538,8 +538,8 @@ function Palette({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search className="h-4.5 w-4.5 text-faint" />
-          <input autoFocus placeholder="Search employees, cases, rules…" className="h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
-          <kbd className="rounded border border-line bg-soft px-1.5 py-px text-[11px] font-medium text-muted">Esc</kbd>
+          <input autoFocus placeholder="Search employees, cases, rules…" className="h-12 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-faint" />
+          <kbd className="rounded border border-line bg-soft px-1.5 py-px text-[0.6875rem] font-medium text-muted">Esc</kbd>
         </div>
         <div className="px-4 py-10 text-center">
           <p className="font-medium">Search coming soon</p>

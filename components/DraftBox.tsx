@@ -42,10 +42,10 @@ export function DraftBox({ r, onApprove }: { r: RunResult; onApprove: (body: str
             rows={7}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            className="block w-full resize-none rounded-b-lg px-3 py-2 text-[15px] leading-relaxed outline-none ring-2 ring-violet-200"
+            className="block w-full resize-none rounded-b-lg px-3 py-2 text-[0.9375rem] leading-relaxed outline-none ring-2 ring-violet-200"
           />
         ) : (
-          <p className="px-3 py-2 text-[15px] leading-relaxed whitespace-pre-line">{body}</p>
+          <p className="px-3 py-2 text-[0.9375rem] leading-relaxed whitespace-pre-line">{body}</p>
         )}
       </div>
       <div className="mt-3 flex items-center gap-2">

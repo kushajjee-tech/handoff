@@ -35,7 +35,7 @@ export function HandoffSummary({ name, playbook, cases }: { name: string; playbo
         <span className="grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent">
           <Check className="h-6 w-6" strokeWidth={2.5} />
         </span>
-        <h1 className="mt-5 text-[28px] leading-tight font-semibold tracking-tight">
+        <h1 className="mt-5 text-[1.75rem] leading-tight font-semibold tracking-tight">
           {name} is ready to start — supervised.
         </h1>
         <p className="mt-2 text-muted">
@@ -43,7 +43,7 @@ export function HandoffSummary({ name, playbook, cases }: { name: string; playbo
         </p>
         <ul className="mt-6 space-y-3">
           {bullets.map((b, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-snug">
+            <li key={i} className="flex gap-3 text-[0.9375rem] leading-snug">
               <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
                 <Check className="h-3 w-3" strokeWidth={3} />
               </span>

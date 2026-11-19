@@ -65,7 +65,7 @@ export function LearnedPanel({
               exit={{ opacity: 0, height: 0 }}
               className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
             >
-              <span className="min-w-0 flex-1 text-[15px]">
+              <span className="min-w-0 flex-1 text-[0.9375rem]">
                 <span className="mr-1.5 font-semibold text-accent">+</span>
                 <span className="font-medium">{it.when}</span> <span className="text-faint">→</span> {it.then}
                 <span className="ml-2 text-xs text-faint">from {it.from}</span>

@@ -170,7 +170,7 @@ export function QuestionsPanel({
             type="button"
             disabled={anyBusy}
             onClick={onAcceptAll}
-            className="text-[15px] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-50"
+            className="text-[0.9375rem] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-50"
           >
             Accept all suggestions
           </button>
@@ -207,7 +207,7 @@ export function QuestionsPanel({
             type="button"
             disabled={anyBusy}
             onClick={onAcceptAll}
-            className="text-[15px] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-50"
+            className="text-[0.9375rem] font-medium text-accent underline-offset-4 hover:underline disabled:opacity-50"
           >
             Accept all suggestions
           </button>
@@ -267,7 +267,7 @@ function QuestionItem({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.2 }}
-            className="flex items-center gap-2.5 py-3 text-[15px]"
+            className="flex items-center gap-2.5 py-3 text-[0.9375rem]"
           >
             <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
               <Check className="h-3 w-3" strokeWidth={3} />
@@ -300,14 +300,14 @@ function QuestionItem({
                     );
                   })}
                 </div>
-                <p className="mt-3 text-[15px] font-medium">Which one wins?</p>
+                <p className="mt-3 text-[0.9375rem] font-medium">Which one wins?</p>
               </>
             ) : (
               <>
                 <div className="mb-1 text-xs font-semibold tracking-wide text-faint uppercase">
                   {q.kind === "unsure" ? "Unsure" : "Gap"}
                 </div>
-                <p className="text-[15px] leading-relaxed">{q.question}</p>
+                <p className="text-[0.9375rem] leading-relaxed">{q.question}</p>
               </>
             )}
             <p className="mt-1 text-sm text-muted">Why it matters: {lowerFirst(q.why)}</p>
@@ -325,10 +325,10 @@ function QuestionItem({
                   }
                   if (e.key === "Escape") setEditing(false);
                 }}
-                className="mt-3 block w-full resize-none rounded-lg border border-accent/50 bg-white px-3 py-2 text-[15px] leading-relaxed outline-none ring-2 ring-accent/10"
+                className="mt-3 block w-full resize-none rounded-lg border border-accent/50 bg-white px-3 py-2 text-[0.9375rem] leading-relaxed outline-none ring-2 ring-accent/10"
               />
             ) : (
-              <div className="mt-3 rounded-lg border border-accent/15 bg-accent-soft px-3 py-2 text-[15px] leading-relaxed">
+              <div className="mt-3 rounded-lg border border-accent/15 bg-accent-soft px-3 py-2 text-[0.9375rem] leading-relaxed">
                 {q.suggestedAnswer}
               </div>
             )}

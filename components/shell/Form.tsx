@@ -31,7 +31,7 @@ export function Field({ label, value, select }: { label: string; value: string; 
           disabled
           value={value}
           readOnly
-          className="pointer-events-none h-10 w-full rounded-lg border border-line bg-soft px-3 text-[15px] text-muted"
+          className="pointer-events-none h-10 w-full rounded-lg border border-line bg-soft px-3 text-[0.9375rem] text-muted"
         />
         {select && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-faint">▾</span>}
       </span>
@@ -61,7 +61,7 @@ export function SaveBar() {
       <button
         type="button"
         onClick={() => soon()}
-        className="inline-flex h-10 items-center rounded-lg bg-gray-200 px-4 text-[15px] font-medium text-gray-500"
+        className="inline-flex h-10 items-center rounded-lg bg-gray-200 px-4 text-[0.9375rem] font-medium text-gray-500"
       >
         Save changes
       </button>

@@ -35,7 +35,7 @@ export function SampleTag({ className = "" }: { className?: string }) {
   return (
     <span
       title="Seeded for the demo. Real activity replaces it as you use the app."
-      className={`inline-block rounded bg-soft px-1.5 py-px text-[10px] font-medium tracking-wide text-faint uppercase ${className}`}
+      className={`inline-block whitespace-nowrap rounded bg-soft px-1.5 py-px text-[0.625rem] font-medium tracking-wide text-faint uppercase ${className}`}
     >
       Sample data
     </span>

@@ -38,7 +38,16 @@ function writeSeen(seen: TourStage[]) {
   } catch {}
 }
 
-export function Tour({ stage, replay }: { stage: TourStage | null; replay: number }) {
+export function Tour({
+  stage,
+  replay,
+  onNext,
+}: {
+  stage: TourStage | null;
+  replay: number;
+  /** The last step of a screen was passed with Next: take the visitor on to the next screen so the tour keeps going. */
+  onNext?: (stage: TourStage) => void;
+}) {
   const [active, setActive] = useState<{ stage: TourStage; i: number } | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
@@ -108,14 +117,21 @@ export function Tour({ stage, replay }: { stage: TourStage | null; replay: numbe
   const next = () => {
     if (!active) return;
     if (active.i + 1 < STEPS[active.stage].length) setActive({ ...active, i: active.i + 1 });
-    else setActive(null);
+    else {
+      setActive(null);
+      onNext?.(active.stage);
+    }
   };
 
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") skip();
-      if (e.key === "Enter" || e.key === "ArrowRight") next();
+      // preventDefault: the focused "Next" button would otherwise also click itself on Enter, advancing twice.
+      if (e.key === "Enter" || e.key === "ArrowRight") {
+        e.preventDefault();
+        next();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -130,7 +146,6 @@ export function Tour({ stage, replay }: { stage: TourStage | null; replay: numbe
   const box = { top: vTop, bottom: vBottom, left: rect.left, width: rect.width, height: Math.max(0, vBottom - vTop) };
   if (vBottom - vTop < 24) return null; // still scrolling the target into view; the scroll listener re-measures
   const last = number === TOTAL;
-  const lastOfScreen = active.i + 1 === STEPS[active.stage].length;
   const POP = 150;
   const width = Math.min(300, window.innerWidth - 32);
   const left = Math.max(16, Math.min(box.left, window.innerWidth - width - 16));
@@ -164,7 +179,7 @@ export function Tour({ stage, replay }: { stage: TourStage | null; replay: numbe
         <div className="text-xs font-medium text-accent">
           {number} of {TOTAL}
         </div>
-        <p className="mt-1 text-[15px] leading-snug">{step.text}</p>
+        <p className="mt-1 text-[0.9375rem] leading-snug">{step.text}</p>
         <div className="mt-3 flex items-center justify-between">
           <button type="button" onClick={skip} className="text-sm text-muted hover:text-ink">
             Skip tour
@@ -175,7 +190,7 @@ export function Tour({ stage, replay }: { stage: TourStage | null; replay: numbe
             onClick={next}
             className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {last ? "Done" : lastOfScreen ? "Got it" : "Next"}
+            {last ? "Done" : "Next"}
           </button>
         </div>
       </div>

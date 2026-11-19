@@ -57,7 +57,7 @@ export function DeadlineChip({ due, what, ownedBy }: { due: string; what?: strin
 export function StatusChip({ status }: { status: RunResult["status"] }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${s.chip}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap ${s.chip}`}>
       <s.Icon className="h-3.5 w-3.5" />
       {s.label}
     </span>
@@ -121,7 +121,7 @@ export function DryRunView({
 
   return (
     <section className="mx-auto max-w-[1200px] px-6 pt-10 pb-24">
-      <h1 className="flex items-center gap-2 text-[28px] leading-tight font-semibold tracking-tight">
+      <h1 className="flex items-center gap-2 text-[1.75rem] leading-tight font-semibold tracking-tight">
         Dry run <InfoTip text={INFO.dryRun} label="What is a dry run?" align="left" />
       </h1>
       <p className="mt-1.5 text-muted">
@@ -133,7 +133,7 @@ export function DryRunView({
         {(["done", "waiting", "draft", "needs_you"] as const).map((s) => {
           const { label, Icon, icon } = STATUS[s];
           return (
-            <span key={s} className="flex items-center gap-2 text-[15px]">
+            <span key={s} className="flex items-center gap-2 text-[0.9375rem]">
               <Icon className={`h-4 w-4 ${icon}`} />
               {label}
               <InfoTip text={INFO[s]} label={`What does “${label}” mean?`} />
@@ -159,7 +159,7 @@ export function DryRunView({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-4 text-[15px]"
+            className="mt-4 text-[0.9375rem]"
           >
             {caseWord(needYou)} you.{" "}
             <span className="text-muted">
@@ -173,7 +173,7 @@ export function DryRunView({
           </motion.p>
         )}
         {finished && needYou === 0 && (
-          <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-[15px]">
+          <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-[0.9375rem]">
             No case needs you.{" "}
             <span className="text-muted">
               {drafts > 0 ? `${draftWord} waiting for your OK.` : "Everything I can handle is handled."}
@@ -195,7 +195,7 @@ export function DryRunView({
                   key={c.id}
                   className="flex min-h-[176px] flex-col rounded-xl border border-dashed border-line p-4 text-faint"
                 >
-                  <div className="text-[15px] font-medium">{c.title}</div>
+                  <div className="text-[0.9375rem] font-medium">{c.title}</div>
                   <div className="text-sm">{c.subtitle}</div>
                   <div className="mt-auto flex items-center gap-2 text-sm">
                     {isFailed ? (
@@ -231,7 +231,7 @@ export function DryRunView({
 function Preparing({ state, onRetry }: { state: "writing" | "error" | "resting"; onRetry: () => void }) {
   return (
     <section className="mx-auto max-w-[1200px] px-6 pt-10 pb-24">
-      <h1 className="text-[28px] leading-tight font-semibold tracking-tight">Dry run</h1>
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">Dry run</h1>
       <p className="mt-1.5 text-muted">
         {state === "writing" && (
           <>
@@ -315,14 +315,14 @@ function ResultCard({
         )}
       </div>
       <div className="mt-3 flex items-baseline justify-between gap-3">
-        <span className="text-[15px] font-semibold">{c.title}</span>
+        <span className="text-[0.9375rem] font-semibold">{c.title}</span>
         {c.amount &&
           (c.amountLabel ? (
             <span className="text-xs text-faint tabular-nums">
               {c.amountLabel} {c.amount}
             </span>
           ) : (
-            <span className="text-[15px] tabular-nums">{c.amount}</span>
+            <span className="text-[0.9375rem] tabular-nums">{c.amount}</span>
           ))}
       </div>
       <div className="text-sm text-muted">{c.subtitle}</div>
@@ -383,7 +383,7 @@ function ScorePill({ score, label }: { score: number; label: string }) {
   const r = 9;
   const c = 2 * Math.PI * r;
   return (
-    <span className="ml-auto flex items-center gap-2 text-[15px] text-muted">
+    <span className="ml-auto flex items-center gap-2 text-[0.9375rem] text-muted">
       <svg width="22" height="22" viewBox="0 0 22 22" className="-rotate-90" aria-hidden>
         <circle cx="11" cy="11" r={r} fill="none" stroke="#E5E7EB" strokeWidth="3" />
         <motion.circle

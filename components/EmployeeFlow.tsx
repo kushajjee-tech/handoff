@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Bot } from "lucide-react";
 import { Header, type StepKey } from "@/components/Header";
 import { HandoffSummary } from "@/components/HandoffSummary";
@@ -70,6 +71,7 @@ async function postJSON<T>(url: string, body: unknown, timeoutMs = 32_000): Prom
 }
 
 export function EmployeeFlow({ routeId }: { routeId: string }) {
+  const router = useRouter();
   const [loaded, setLoaded] = useState(false);
   /** The employee this flow belongs to; null while a new job is still being explained. */
   const [empId, setEmpId] = useState<string | null>(routeId === DRAFT_ID ? null : routeId);
@@ -869,7 +871,7 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
 
       {phase === "dryrun" && runDone && empId && (
         <div className="fixed right-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur" style={{ left: "var(--sidebar-w, 0px)" }}>
-          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
+          <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-4 sm:flex-row">
             <p className="text-center text-sm text-muted">Happy with how it handled these? Start it supervised — nothing goes live.</p>
             <Button size="lg" onClick={handOff}>
               Hand off to an AI employee <ArrowRight className="h-4 w-4" />
@@ -920,6 +922,13 @@ export function EmployeeFlow({ routeId }: { routeId: string }) {
 
       <Tour
         replay={tourReplay}
+        onNext={(st) => {
+          // The tour is one 5-step walk: after the landing steps, show the playbook; after those, the dry run.
+          if (st === "landing") {
+            if (playbook) go("playbook");
+            else router.push("/employee/emp-refund");
+          } else if (st === "playbook" && sample && playbook) startDryRun();
+        }}
         stage={
           ((phase === "explain" && !pending && "landing") ||
             (phase === "playbook" && playbook && "playbook") ||
