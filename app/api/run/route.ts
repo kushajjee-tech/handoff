@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/server/body";
 import type { Case, Playbook, RunResult } from "@/lib/types";
 import { CapReached, guardRun, runCase, SAMPLE_LIVE } from "@/lib/server/claude";
 import { nearestRun, recordedRun, replayIfUnaffected, sampleCases, sampleId, sampleRunState, sleep } from "@/lib/server/replay";
@@ -18,7 +19,9 @@ function withGuard(pb: Playbook, caseId: string, raw: RunResult): RunResult {
 
 /** POST { playbook, caseId, sample } (sample) or { playbook, case } (own process) → RunResult */
 export async function POST(req: Request) {
-  const body = (await req.json()) as { playbook: Playbook; caseId?: string; case?: Case; sample?: unknown };
+  const parsed = await readJson<{ playbook: Playbook; caseId?: string; case?: Case; sample?: unknown }>(req);
+  if ("error" in parsed) return parsed.error;
+  const body = parsed.body;
   const { playbook } = body;
   const sample = sampleId(body.sample);
   const c = (sample && sampleCases(sample).find((x) => x.id === body.caseId)) || body.case;

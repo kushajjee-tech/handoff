@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/server/body";
 import type { Playbook } from "@/lib/types";
 import { CapReached, generateCases } from "@/lib/server/claude";
 
@@ -6,7 +7,9 @@ export const maxDuration = 60;
 
 /** POST { playbook } → { cases }: 6 test cases for the user's own process (the sample uses fixtures). */
 export async function POST(req: Request) {
-  const { playbook } = (await req.json()) as { playbook: Playbook };
+  const parsed = await readJson<{ playbook: Playbook }>(req);
+  if ("error" in parsed) return parsed.error;
+  const { playbook } = parsed.body;
   if (!playbook) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   try {
     const started = Date.now();

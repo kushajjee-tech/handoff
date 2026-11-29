@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { headers } from "next/headers";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { Answer, Case, Playbook, PlaybookPatch, RunResult, Source } from "@/lib/types";
 import { BuildPathOut, BuildRulesOut, CasesOut, PatchOut, QuestionsOut, RunOut } from "./schemas";
@@ -22,7 +23,25 @@ let capCount = 0;
 
 export class CapReached extends Error {}
 
-function countCall() {
+/* Per-IP limit: one visitor can't spend the whole day's cap. Same shape as the daily cap: in memory, per server instance. */
+const IP_LIMIT = Number(process.env.IP_CALL_LIMIT || 40);
+const IP_WINDOW_MS = 10 * 60_000;
+const ipHits = new Map<string, number[]>();
+
+async function clientIp() {
+  try {
+    const h = await headers();
+    return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+  } catch {
+    return "unknown"; // outside a request (recording scripts)
+  }
+}
+
+async function countCall() {
+  const ip = await clientIp();
+  const now = Date.now();
+  const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < IP_WINDOW_MS);
+  if (recent.length >= IP_LIMIT) throw new CapReached("Per-IP rate limit reached");
   const today = new Date().toISOString().slice(0, 10);
   if (today !== capDay) {
     capDay = today;
@@ -30,6 +49,9 @@ function countCall() {
   }
   if (capCount >= DAILY_CAP) throw new CapReached("Daily call cap reached");
   capCount++;
+  recent.push(now);
+  ipHits.set(ip, recent);
+  if (ipHits.size > 5000) for (const [k, v] of ipHits) if (v.every((t) => now - t >= IP_WINDOW_MS)) ipHits.delete(k);
 }
 
 /** True when the sample should hit the API instead of replaying the recorded run. */
@@ -45,7 +67,7 @@ async function parse<T>(
   maxTokens: number,
   model = MODEL_BUILD,
 ): Promise<T> {
-  countCall();
+  await countCall();
   // One retry when the connection drops (not on a timeout: the 25 s budget stays the whole call).
   const call = () => client.messages.parse({
     model,

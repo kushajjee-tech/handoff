@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/server/body";
 import { sampleOf } from "@/lib/sample";
 import { buildPlaybook, CapReached, SAMPLE_LIVE } from "@/lib/server/claude";
 import { samplePlaybook } from "@/lib/server/replay";
@@ -14,7 +15,9 @@ const forceLive = (req: Request) =>
  * describesJob: false means no job was found in the text; no playbook is returned and nothing should be created.
  */
 export async function POST(req: Request) {
-  const { briefing } = (await req.json()) as { briefing?: string };
+  const parsed = await readJson<{ briefing?: string }>(req);
+  if ("error" in parsed) return parsed.error;
+  const { briefing } = parsed.body;
   const text = (briefing ?? "").slice(0, 20_000);
   const sample = sampleOf(text);
   const recorded = sample ? samplePlaybook(sample) : null;

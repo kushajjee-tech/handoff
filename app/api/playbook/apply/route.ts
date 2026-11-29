@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/server/body";
 import { applyPatch, guessedAnswers, markTaught } from "@/lib/patch";
 import type { Answer, Case, Playbook, RunResult } from "@/lib/types";
 import { answerPatch, CapReached, SAMPLE_LIVE, teachPatch } from "@/lib/server/claude";
@@ -27,7 +28,9 @@ interface Teach {
  * Both → { playbook, changedIds, resolvesCaseIds?, refused?, patch? }
  */
 export async function POST(req: Request) {
-  const body = (await req.json()) as { playbook: Playbook; answers?: Answer[]; teach?: Teach; sample?: unknown };
+  const parsed = await readJson<{ playbook: Playbook; answers?: Answer[]; teach?: Teach; sample?: unknown }>(req);
+  if ("error" in parsed) return parsed.error;
+  const body = parsed.body;
   const { playbook } = body;
   const sample = sampleId(body.sample);
   if (!playbook) return NextResponse.json({ error: "bad_request" }, { status: 400 });

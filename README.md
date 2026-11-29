@@ -12,7 +12,7 @@ npm run dev
 
 **Check and re-record** (dev server running): `npm run check` runs both samples' dry runs live and compares every case with the expected statuses (handoff-SPEC-v2 §5.2 / §5.3), recording nothing. `npm run record -- --sample refund` re-records a sample (best of 3 builds against the spec checklist, then answers); add `--runs` to re-record its dry runs and teaches. `BASE_URL` defaults to `http://localhost:3000`.
 
-**Live calls** (your own notes, edited answers) use `MODEL_BUILD` / `MODEL_RUN` (default `claude-haiku-5-5`) and stop for the day after `DAILY_CALL_CAP` calls. A taught answer can never turn a fraud or security stop into "done", and answers that would weaken one are not added to the playbook.
+**Live calls** (your own notes, edited answers) use `MODEL_BUILD` / `MODEL_RUN` (default `claude-haiku-5-5`) and stop for the day after `DAILY_CALL_CAP` calls. Each visitor is also limited to `IP_CALL_LIMIT` model calls per 10 minutes (default 40), and request bodies over 400 KB are rejected. Both limits live in memory, per server instance; the API key never leaves the server. A taught answer can never turn a fraud or security stop into "done", and answers that would weaken one are not added to the playbook.
 
 ## Routes (v4.1: one job, one journey)
 
